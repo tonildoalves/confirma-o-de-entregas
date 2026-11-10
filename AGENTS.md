@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Application rules
+- Keep delivery amounts as integer cents and timestamps as epoch milliseconds in IndexedDB; this avoids rounding and keeps records device-only.
+- Prune records older than seven rolling 24-hour days in committed storage transactions and use local calendar dates for daily totals; recent records must survive cleanup.
+- Generate offline workers with vite-plugin-pwa and register only through the guarded offline module; previews and development must remain worker-free.

@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { initializeOffline } from "../lib/offline";
 
 function NotFoundComponent() {
   return (
@@ -122,6 +123,9 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  useEffect(() => {
+    void initializeOffline().catch(() => { /* Offline setup failure must not block local records. */ });
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>
