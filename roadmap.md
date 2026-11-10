@@ -1,7 +1,7 @@
 # Delivery control
-- [ ] Daily allowance saved by local date, editable and independent from deliveries; totals include it exactly once.
-- [ ] Collapsed platform histories with today's counts/amounts and seven-day records grouped by local date; compact footer and credit.
-- [ ] Verify allowance save/edit/reload, isolated dates, platform panels, deletion totals, tests, compilation and mobile; no deployment.
+- [x] Daily allowance saved by local date, editable and independent from deliveries; totals include it exactly once.
+- [x] Collapsed platform histories with today's counts/amounts and seven-day records grouped by local date; compact footer and credit.
+- [x] Seven tests passed; browser verified allowance save/edit/reload, isolated dates, existing database upgrade, platform panels, deletion totals and mobile 320/390 widths; compilation OK; no deployment.
 - [x] Local IndexedDB records, BRL validation, daily totals, confirmed individual deletion and seven-day expiration.
 - [x] Mobile interface preserving official shortcuts and privacy notice.
 - [x] Guarded offline PWA support, preserving manifest and icons. Offline reopening requires the published app and is not verifiable in worker-free preview; no deployment requested.
