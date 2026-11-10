@@ -1,8 +1,30 @@
 import { describe, expect, it } from "vitest";
-import { dailyTotals, isRecent, parseBRL, RETENTION_MS, type Delivery } from "@/lib/deliveries";
+import { dailyTotals, daySummary, localDateKey, platformHistory, isRecent, parseBRL, RETENTION_MS, type Delivery } from "@/lib/deliveries";
 import { offlineDisabled } from "@/lib/offline";
 
 describe("delivery rules", () => {
+  it("includes today's allowance exactly once without counting it as a delivery or carrying it to another date", () => {
+    const now = new Date(2026, 10, 10, 12).getTime();
+    const tomorrow = new Date(2026, 10, 11, 12).getTime();
+    const yesterday = new Date(2026, 10, 9, 12).getTime();
+    const records: Delivery[] = [{ id: "1", platform: "99Food", cents: 1235, createdAt: now }, { id: "2", platform: "iFood", cents: 850, createdAt: now }];
+    const allowances = { [localDateKey(now)]: 8000 };
+    expect(daySummary(records, now, allowances)).toEqual({ allowanceCents: 8000, food99Cents: 1235, ifoodCents: 850, totalCents: 10085 });
+    expect(dailyTotals(records, now).count).toBe(2);
+    expect(daySummary(records, now, { ...allowances, [localDateKey(now)]: 9000 }).totalCents).toBe(11085);
+    expect(daySummary(records, tomorrow, allowances).totalCents).toBe(0);
+    expect(daySummary(records, yesterday, allowances).totalCents).toBe(0);
+    expect(daySummary(records.slice(1), now, allowances).totalCents).toBe(8850);
+  });
+  it("groups seven-day histories by local date and platform without duplicates", () => {
+    const now = new Date(2026, 10, 10, 12).getTime();
+    const yesterday = new Date(2026, 10, 9, 12).getTime();
+    const records: Delivery[] = [{ id: "1", platform: "99Food", cents: 100, createdAt: now }, { id: "2", platform: "iFood", cents: 200, createdAt: now }, { id: "3", platform: "99Food", cents: 300, createdAt: yesterday }];
+    const groups = platformHistory(records, "99Food");
+    expect(groups.map(group => group.date)).toEqual(["2026-11-10", "2026-11-09"]);
+    expect(groups.flatMap(group => group.records.map(record => record.id))).toEqual(["1", "3"]);
+    expect(platformHistory(records, "iFood").flatMap(group => group.records.map(record => record.id))).toEqual(["2"]);
+  });
   it("requires a value and accepts reais with cents", () => {
     expect(parseBRL("")).toBeNull();
     expect(parseBRL("R$ 12,35")).toBe(1235);

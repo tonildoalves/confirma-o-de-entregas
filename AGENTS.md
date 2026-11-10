@@ -33,3 +33,5 @@ use the editor.
 - Keep delivery amounts as integer cents and timestamps as epoch milliseconds in IndexedDB; this avoids rounding and keeps records device-only.
 - Prune records older than seven rolling 24-hour days in committed storage transactions and use local calendar dates for daily totals; recent records must survive cleanup.
 - Generate offline workers with vite-plugin-pwa and register only through the guarded offline module; previews and development must remain worker-free.
+- Store allowances in a separate IndexedDB object store keyed by local calendar date and include only the current date once in summaries; delivery retention and counts remain independent.
+- Render platform histories through a shared collapsible component grouped by local date; one filtered source prevents duplicated records.
