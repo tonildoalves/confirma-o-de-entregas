@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
-import { ArrowUpRight, Plus, Trash2, Package, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, Plus, Package, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { dailyTotals, money, parseBRL, readDeliveries, type Delivery, type Platform } from "@/lib/deliveries";
+import { dailyTotals, daySummary, localDateKey, money, parseBRL, readAllowance, readDeliveries, type Delivery, type Platform } from "@/lib/deliveries";
+import { PlatformHistory } from "@/components/PlatformHistory";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -46,13 +47,20 @@ function Index() {
   const [value, setValue] = useState("");
   const [formError, setFormError] = useState("");
   const [removing, setRemoving] = useState<Delivery | null>(null);
+  const [allowances, setAllowances] = useState<Record<string, number>>({});
+  const [allowanceOpen, setAllowanceOpen] = useState(false);
+  const [allowanceValue, setAllowanceValue] = useState("");
+  const [allowanceError, setAllowanceError] = useState("");
+  const [allowanceDate, setAllowanceDate] = useState("");
 
   useEffect(() => {
     let alive = true;
     const refresh = async () => {
       try {
-        const rows = await readDeliveries();
-        if (alive) { setRecords(rows); setNow(Date.now()); setReady(true); setError(""); }
+        const timestamp = Date.now();
+        const date = localDateKey(timestamp);
+        const [rows, allowance] = await Promise.all([readDeliveries(), readAllowance(date)]);
+        if (alive) { setRecords(rows); setAllowances(current => ({ ...current, [date]: allowance })); setNow(timestamp); setReady(true); setError(""); }
       } catch {
         if (alive) setError("Não foi possível acessar os dados deste aparelho. Libere o armazenamento do navegador e reabra o app.");
       }
@@ -66,6 +74,19 @@ function Index() {
   }, []);
 
   const totals = dailyTotals(records, now ?? 0);
+  const summary = daySummary(records, now ?? 0, allowances);
+  async function saveAllowance(event: FormEvent) {
+    event.preventDefault();
+    const cents = parseBRL(allowanceValue);
+    if (cents === null) { setAllowanceError("Informe um valor válido, como R$ 80,00."); return; }
+    if (localDateKey(Date.now()) !== allowanceDate) { setAllowanceError("O dia mudou. Feche e reabra Minha diária para informar o valor de hoje."); return; }
+    setBusy(true); setAllowanceError("");
+    try {
+      const saved = await readAllowance(allowanceDate, cents);
+      setAllowances(current => ({ ...current, [allowanceDate]: saved })); setNow(Date.now()); setAllowanceOpen(false); setNotice("Diária de hoje salva neste aparelho.");
+    } catch { setAllowanceError("Não foi possível salvar a diária. Tente novamente."); }
+    finally { setBusy(false); }
+  }
   async function save(event: FormEvent) {
     event.preventDefault();
     const cents = parseBRL(value);
@@ -96,8 +117,14 @@ function Index() {
       <section aria-labelledby="today-heading" className="mb-7">
         <div className="mb-3 flex items-center justify-between gap-3"><h2 id="today-heading" className="text-lg font-bold">Seu dia</h2><span className="text-sm text-muted-foreground">{now ? new Date(now).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }) : "Hoje"}</span></div>
         <div className="border-y border-border py-4" aria-live="polite" aria-busy={!ready}>
-          <p className="text-sm text-muted-foreground">Recebido hoje</p>
-          <p className="mt-1 text-4xl font-extrabold tabular-nums" data-testid="daily-money">{ready ? money(totals.cents) : "—"}</p>
+          <p className="text-sm font-semibold text-muted-foreground">TOTAL DO DIA</p>
+          <p className="mt-1 break-words text-4xl font-extrabold tabular-nums" data-testid="daily-money">{ready ? money(summary.totalCents) : "—"}</p>
+          <dl className="mt-4 space-y-2 text-sm">
+            <div className="flex items-center justify-between gap-3"><dt>Minha diária</dt><dd className="tabular-nums" data-testid="allowance-money">{ready ? money(summary.allowanceCents) : "—"}</dd></div>
+            <div className="flex items-center justify-between gap-3"><dt className="text-food99">+ Total 99Food</dt><dd className="tabular-nums">{ready ? money(summary.food99Cents) : "—"}</dd></div>
+            <div className="flex items-center justify-between gap-3"><dt className="text-ifood-readable">+ Total iFood</dt><dd className="tabular-nums">{ready ? money(summary.ifoodCents) : "—"}</dd></div>
+          </dl>
+          <Button variant="outline" className="mt-3 h-11 w-full" disabled={!ready || busy} onClick={() => { const date = localDateKey(Date.now()); setAllowanceDate(date); setAllowanceValue(((allowances[date] ?? 0) / 100).toFixed(2).replace(".", ",")); setAllowanceError(""); setAllowanceOpen(true); }}>Editar Minha diária (R$)</Button>
           <div className="mt-5 grid grid-cols-3 divide-x divide-border text-center">
             <div><p className="text-sm text-food99">99Food</p><p className="text-2xl font-bold" data-testid="food99-count">{ready ? totals.food99 : "—"}</p></div>
             <div><p className="text-sm text-ifood-readable">iFood</p><p className="text-2xl font-bold" data-testid="ifood-count">{ready ? totals.ifood : "—"}</p></div>
@@ -118,9 +145,12 @@ function Index() {
       </section>
       <section aria-labelledby="history-heading" className="mt-7">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 id="history-heading" className="text-lg font-bold">Histórico</h2><span className="text-xs text-muted-foreground">Últimos 7 dias · remoção automática</span></div>
-        {!ready ? <p className="py-5 text-sm text-muted-foreground">Carregando registros…</p> : records.length === 0 ? <p className="border-y border-border py-6 text-center text-sm text-muted-foreground">Nenhuma entrega registrada nos últimos 7 dias.</p> : <ul className="divide-y divide-border border-y border-border">{records.map(record => <li key={record.id} className="flex items-center gap-3 py-3"><span className={`h-9 w-1 shrink-0 rounded-full ${record.platform === "99Food" ? "bg-food99" : "bg-ifood"}`} aria-hidden="true" /><div className="min-w-0 flex-1"><p className="font-semibold">{record.platform}</p><time dateTime={new Date(record.createdAt).toISOString()} className="text-xs text-muted-foreground">{new Date(record.createdAt).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</time></div><span className="font-bold tabular-nums">{money(record.cents)}</span><Button variant="ghost" size="icon" className="size-11 shrink-0 text-muted-foreground" title="Excluir registro" aria-label={`Excluir registro ${record.platform} de ${money(record.cents)}`} onClick={() => setRemoving(record)}><Trash2 aria-hidden="true" /></Button></li>)}</ul>}
+        {!ready ? <p className="py-5 text-sm text-muted-foreground">Carregando registros…</p> : <div className="border-t border-border"><PlatformHistory platform="99Food" records={records} now={now ?? 0} todayCents={summary.food99Cents} onRemove={setRemoving} /><PlatformHistory platform="iFood" records={records} now={now ?? 0} todayCents={summary.ifoodCents} onRemove={setRemoving} /></div>}
       </section>
-      <footer className="mt-6 flex items-start gap-2 border-t border-border pt-4 text-xs leading-relaxed text-muted-foreground"><ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0" /><p>Os dados ficam somente neste aparelho, sem sincronização. Podem ser perdidos se os dados do navegador ou app forem apagados. Não são armazenados dados de clientes ou endereços.</p></footer>
+      <footer className="mt-6 border-t border-border pt-4 text-center text-xs leading-relaxed text-muted-foreground"><p className="flex items-center justify-center gap-2"><ShieldCheck aria-hidden="true" className="size-4 shrink-0" />Dados salvos somente neste aparelho.</p><p className="mt-2">Pensado e Editado por Tonildo Alves</p></footer>
+      <Dialog open={allowanceOpen} onOpenChange={open => { if (!busy) setAllowanceOpen(open); }}>
+        <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-lg"><DialogTitle>Minha diária (R$)</DialogTitle><DialogDescription>Valor fixo somente para hoje. Não conta como entrega nem é repetido nos próximos dias.</DialogDescription><form onSubmit={saveAllowance} className="space-y-4"><div><label htmlFor="allowance-value" className="mb-2 block text-sm font-semibold">Minha diária (R$)</label><input id="allowance-value" type="text" inputMode="decimal" autoComplete="off" required value={allowanceValue} onChange={event => setAllowanceValue(event.target.value)} aria-invalid={Boolean(allowanceError)} aria-describedby={allowanceError ? "allowance-error" : undefined} className="h-14 w-full rounded-md border border-input bg-background px-4 text-xl tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring" /></div>{allowanceError && <p id="allowance-error" role="alert" className="text-sm text-ifood-readable">{allowanceError}</p>}<Button type="submit" disabled={busy} className="h-14 w-full text-base font-bold">{busy ? "Salvando…" : "Salvar diária"}</Button></form></DialogContent>
+      </Dialog>
       <Dialog open={registerOpen} onOpenChange={open => { if (!busy) setRegisterOpen(open); }}>
         <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-lg">
           <DialogTitle>Registrar entrega</DialogTitle><DialogDescription>Salvo somente neste aparelho, com data e horário automáticos.</DialogDescription>
