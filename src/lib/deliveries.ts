@@ -119,7 +119,16 @@ export async function saveDailySetup(date: string, cents: number, company: strin
   const db = await openDB();
   return new Promise((resolve, reject) => {
     const transaction = db.transaction(["work", "allowances"], "readwrite");
-    const workStore = transaction.objectStore("work");\n    const existingRequest = workStore.get("companies");\n    existingRequest.onsuccess = () => {\n      const existing = Array.isArray(existingRequest.result?.value) ? existingRequest.result.value.filter((name: unknown): name is string => typeof name === "string") : [];\n      const companies = Array.from(new Set([...existing, company.trim()]));\n      workStore.put({ id: "companies", value: companies });\n      workStore.put({ id: "preferences", value: { company: company.trim(), weekStartsOn } });\n    };
+    const workStore = transaction.objectStore("work");
+    const existingRequest = workStore.get("companies");
+    existingRequest.onsuccess = () => {
+      const existing = Array.isArray(existingRequest.result?.value)
+        ? existingRequest.result.value.filter((name: unknown): name is string => typeof name === "string")
+        : [];
+      const companies = Array.from(new Set([...existing, company.trim()]));
+      workStore.put({ id: "companies", value: companies });
+      workStore.put({ id: "preferences", value: { company: company.trim(), weekStartsOn } });
+    };
     transaction.objectStore("allowances").put({ date, cents });
     transaction.oncomplete = () => { db.close(); resolve(); };
     transaction.onabort = () => { db.close(); reject(transaction.error ?? new Error("Não foi possível salvar as configurações.")); };
