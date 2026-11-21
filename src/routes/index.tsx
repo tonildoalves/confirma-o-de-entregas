@@ -122,6 +122,14 @@ function Index() {
         <Package aria-hidden="true" className="size-9 shrink-0 text-food99" />
         <h1 className="text-2xl font-extrabold leading-tight">Confirmação de Entregas</h1>
       </header>
+      <section aria-labelledby="official-heading" className="mb-7 rounded-xl border border-border bg-card/40 p-4">
+        <h2 id="official-heading" className="text-lg font-bold">Confirmação oficial</h2>
+        <p className="mb-4 mt-1 text-sm leading-relaxed text-muted-foreground">Confira o número do pedido e siga as instruções da plataforma</p>
+        <nav aria-label="Confirmação oficial de entrega" className="flex flex-col gap-3">
+          {links.map(l => <Button asChild key={l.name} className={`delivery-btn ${l.cls}`}><a href={l.href} target="_blank" rel="noopener noreferrer" aria-label={`${l.name}: abrir confirmação oficial de entrega em nova aba`}><span aria-hidden="true" className="delivery-badge">{l.emoji}</span><span className="flex min-w-0 flex-1 flex-col"><span className="text-xl leading-tight">{l.name}</span><span className="text-sm font-semibold">Abrir confirmação oficial de entrega</span></span><ArrowUpRight aria-hidden="true" className="size-5 shrink-0" /></a></Button>)}
+        </nav>
+        <p className="mt-3 text-xs text-muted-foreground">As páginas oficiais abrem em nova aba e precisam de internet.</p>
+      </section>
       <section aria-labelledby="today-heading" className="mb-7">
         <div className="mb-3 flex items-center justify-between gap-3"><h2 id="today-heading" className="text-lg font-bold">Seu dia</h2><span className="text-sm text-muted-foreground">{now ? new Date(now).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }) : "Hoje"}</span></div>
         <div className="border-y border-border py-4" aria-live="polite" aria-busy={!ready}>
@@ -165,14 +173,6 @@ function Index() {
         <p className="text-xs font-semibold text-muted-foreground">TOTAL ACUMULADO</p><p className="mt-1 text-3xl font-extrabold tabular-nums" data-testid="weekly-total">{ready ? money(weekly.totalCents) : "—"}</p>
         <dl className="mt-3 space-y-2 text-sm"><div className="flex justify-between gap-3"><dt>Diárias registradas</dt><dd className="tabular-nums">{ready ? money(weekly.allowanceCents) : "—"}</dd></div><div className="flex justify-between gap-3"><dt className="text-food99">99Food</dt><dd className="tabular-nums">{ready ? money(weekly.food99Cents) : "—"}</dd></div><div className="flex justify-between gap-3"><dt className="text-ifood-readable">iFood</dt><dd className="tabular-nums">{ready ? money(weekly.ifoodCents) : "—"}</dd></div><div className="flex justify-between gap-3"><dt className="text-house">Entregas da Casa</dt><dd className="tabular-nums">{ready ? money(weekly.houseCents) : "—"}</dd></div></dl>
         <p className="mt-3 text-xs text-muted-foreground">A diária entra somente nas datas em que foi cadastrada.</p>
-      </section>
-      <section aria-labelledby="official-heading">
-        <h2 id="official-heading" className="text-lg font-bold">Confirmação oficial</h2>
-        <p className="mb-4 mt-1 text-sm leading-relaxed text-muted-foreground">Confira o número do pedido e siga as instruções da plataforma</p>
-        <nav aria-label="Confirmação oficial de entrega" className="flex flex-col gap-3">
-          {links.map(l => <Button asChild key={l.name} className={`delivery-btn ${l.cls}`}><a href={l.href} target="_blank" rel="noopener noreferrer" aria-label={`${l.name}: abrir confirmação oficial de entrega em nova aba`}><span aria-hidden="true" className="delivery-badge">{l.emoji}</span><span className="flex min-w-0 flex-1 flex-col"><span className="text-xl leading-tight">{l.name}</span><span className="text-sm font-semibold">Abrir confirmação oficial de entrega</span></span><ArrowUpRight aria-hidden="true" className="size-5 shrink-0" /></a></Button>)}
-        </nav>
-        <p className="mt-3 text-xs text-muted-foreground">As páginas oficiais abrem em nova aba e precisam de internet.</p>
       </section>
       <section aria-labelledby="history-heading" className="mt-7">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 id="history-heading" className="text-lg font-bold">Histórico</h2><span className="text-xs text-muted-foreground">Últimos 10 dias · remoção automática</span></div>
