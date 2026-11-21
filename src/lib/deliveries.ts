@@ -90,24 +90,23 @@ export async function readWorkSetup(): Promise<{ preferences: WorkPreferences; a
   const db = await openDB();
   return new Promise((resolve, reject) => {
     const transaction = db.transaction(["work", "allowances"], "readonly");
-    const workRequest = transaction.objectStore("work").get("preferences");
-    const legacyRequest = transaction.objectStore("work").get("config");
+    const workStore = transaction.objectStore("work");
+    const workRequest = workStore.get("preferences");
+    const legacyRequest = workStore.get("config");
     const allowanceRequest = transaction.objectStore("allowances").getAll();
-    let preferences: WorkPreferences = { company: "", weekStartsOn: 0 };
-    let allowances: Record<string, number> = {};
-    workRequest.onsuccess = () => {
+    transaction.oncomplete = () => {
       const saved = workRequest.result?.value as Partial<WorkPreferences> | undefined;
       const legacy = legacyRequest.result?.value as { company?: string; weekStartsOn?: number } | undefined;
       const source = saved ?? legacy;
-      if (source) preferences = {
-        company: typeof source.company === "string" ? source.company : "",
-        weekStartsOn: Number.isInteger(source.weekStartsOn) && (source.weekStartsOn as number) >= 0 && (source.weekStartsOn as number) <= 6 ? source.weekStartsOn as number : 0,
+      const rawDay = source?.weekStartsOn;
+      const preferences: WorkPreferences = {
+        company: typeof source?.company === "string" ? source.company : "",
+        weekStartsOn: Number.isInteger(rawDay) && (rawDay as number) >= 0 && (rawDay as number) <= 6 ? rawDay as number : 0,
       };
+      const allowances = Object.fromEntries((allowanceRequest.result as { date: string; cents: number }[]).map(row => [row.date, row.cents]));
+      db.close();
+      resolve({ preferences, allowances });
     };
-    allowanceRequest.onsuccess = () => {
-      allowances = Object.fromEntries((allowanceRequest.result as { date: string; cents: number }[]).map(row => [row.date, row.cents]));
-    };
-    transaction.oncomplete = () => { db.close(); resolve({ preferences, allowances }); };
     transaction.onabort = () => { db.close(); reject(transaction.error ?? new Error("Não foi possível carregar as configurações.")); };
   });
 }
