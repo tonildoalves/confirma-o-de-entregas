@@ -3,7 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { ArrowUpRight, Plus, Package, ShieldCheck, House, ShoppingBag, Utensils } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { dailyTotals, daySummary, localDateKey, money, parseBRL, readAllowance, readDeliveries, readWorkSetup, saveDailySetup, weeklySummary, type Delivery, type Platform, type WorkPreferences } from "@/lib/deliveries";
+import { dailyTotals, daySummary, localDateKey, money, parseBRL, readAllowance, readDeliveries, readWorkSetup, saveDailySetup, weeklySummary, type Delivery, type Platform } from "@/lib/deliveries";
 import { PlatformHistory } from "@/components/PlatformHistory";
 
 export const Route = createFileRoute("/")({
