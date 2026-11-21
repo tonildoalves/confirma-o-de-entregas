@@ -52,7 +52,9 @@ function Index() {
   const [allowanceValue, setAllowanceValue] = useState("");
   const [allowanceError, setAllowanceError] = useState("");
   const [allowanceDate, setAllowanceDate] = useState("");
-  const [company, setCompany] = useState("");\n  const [companies, setCompanies] = useState<string[]>([]);\n  const [newCompany, setNewCompany] = useState(false);
+  const [company, setCompany] = useState("");
+  const [companies, setCompanies] = useState<string[]>([]);
+  const [newCompany, setNewCompany] = useState(false);
   const [weekStartsOn, setWeekStartsOn] = useState("0");
   const [preferencesReady, setPreferencesReady] = useState(false);
 
