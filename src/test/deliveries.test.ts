@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dailyTotals, daySummary, localDateKey, platformHistory, isRecent, parseBRL, RETENTION_MS, type Delivery } from "@/lib/deliveries";
+import { dailyTotals, daySummary, localDateKey, platformHistory, isRecent, parseBRL, RETENTION_MS, weeklySummary, type Delivery } from "@/lib/deliveries";
 import { offlineDisabled } from "@/lib/offline";
 
 describe("delivery rules", () => {
@@ -59,6 +59,26 @@ describe("delivery rules", () => {
     const record: Delivery = { id: "house", platform: "Entregas da Casa", cents: 1500, createdAt: now - RETENTION_MS };
     expect(isRecent(record, now)).toBe(true);
     expect(isRecent({ ...record, createdAt: record.createdAt - 1 }, now)).toBe(false);
+  });
+  it("calculates a configurable seven-day week and counts each daily allowance once", () => {
+    const now = new Date(2026, 10, 21, 12).getTime(); // Saturday
+    const records: Delivery[] = [
+      { id: "99", platform: "99Food", cents: 1200, createdAt: now },
+      { id: "ifood", platform: "iFood", cents: 800, createdAt: new Date(2026, 10, 18, 12).getTime() },
+      { id: "outside", platform: "99Food", cents: 5000, createdAt: new Date(2026, 10, 15, 12).getTime() },
+    ];
+    const allowances = { "2026-11-16": 7000, "2026-11-20": 7000, "2026-11-15": 9000 };
+    const week = weeklySummary(records, allowances, now, 1); // Monday through Sunday
+    expect(new Date(week.start).getDay()).toBe(1);
+    expect(new Date(week.end).getDay()).toBe(1);
+    expect(week.allowanceCents).toBe(14000);
+    expect(week.food99Cents).toBe(1200);
+    expect(week.ifoodCents).toBe(800);
+    expect(week.totalCents).toBe(16000);
+    const wednesday = weeklySummary(records, allowances, now, 3); // Wednesday through Tuesday
+    expect(new Date(wednesday.start).getDay()).toBe(3);
+    expect(wednesday.allowanceCents).toBe(7000);
+    expect(wednesday.totalCents).toBe(15000);
   });
   it("requires a value and accepts reais with cents", () => {
     expect(parseBRL("")).toBeNull();
