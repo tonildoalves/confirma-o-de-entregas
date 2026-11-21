@@ -100,13 +100,17 @@ export async function readWorkSetup(): Promise<{ preferences: WorkPreferences; c
       const legacy = legacyRequest.result?.value as { company?: string; weekStartsOn?: number } | undefined;
       const source = saved ?? legacy;
       const rawDay = source?.weekStartsOn;
+      const companies = Array.isArray(companiesRequest.result?.value)
+        ? companiesRequest.result.value.filter((name: unknown): name is string => typeof name === "string")
+        : [];
       const preferences: WorkPreferences = {
         company: typeof source?.company === "string" ? source.company : "",
         weekStartsOn: Number.isInteger(rawDay) && (rawDay as number) >= 0 && (rawDay as number) <= 6 ? rawDay as number : 0,
+        companies,
       };
       const allowances = Object.fromEntries((allowanceRequest.result as { date: string; cents: number }[]).map(row => [row.date, row.cents]));
       db.close();
-      resolve({ preferences, companies: preferences.companies, allowances });
+      resolve({ preferences, companies, allowances });
     };
     transaction.onabort = () => { db.close(); reject(transaction.error ?? new Error("Não foi possível carregar as configurações.")); };
   });
@@ -144,7 +148,7 @@ export async function deleteSavedCompany(company: string): Promise<void> {
     const request = store.get("companies");
     request.onsuccess = () => {
       const existing = Array.isArray(request.result?.value) ? request.result.value.filter((name: unknown): name is string => typeof name === "string") : [];
-      store.put({ id: "companies", value: existing.filter(name => name !== company) });
+      store.put({ id: "companies", value: existing.filter((name: string) => name !== company) });
       const prefs = store.get("preferences");
       prefs.onsuccess = () => {
         const value = prefs.result?.value as { company?: string; weekStartsOn?: number } | undefined;
