@@ -83,16 +83,17 @@ export async function readAllowance(date: string, cents?: number): Promise<numbe
 }
 
 
-export type WorkPreferences = { company: string; weekStartsOn: number };
+export type WorkPreferences = { company: string; weekStartsOn: number; companies: string[] };
 export type WeeklySummary = { start: number; end: number; allowanceCents: number; food99Cents: number; ifoodCents: number; houseCents: number; totalCents: number };
 
-export async function readWorkSetup(): Promise<{ preferences: WorkPreferences; allowances: Record<string, number> }> {
+export async function readWorkSetup(): Promise<{ preferences: WorkPreferences; companies: string[]; allowances: Record<string, number> }> {
   const db = await openDB();
   return new Promise((resolve, reject) => {
     const transaction = db.transaction(["work", "allowances"], "readonly");
     const workStore = transaction.objectStore("work");
     const workRequest = workStore.get("preferences");
     const legacyRequest = workStore.get("config");
+    const companiesRequest = workStore.get("companies");
     const allowanceRequest = transaction.objectStore("allowances").getAll();
     transaction.oncomplete = () => {
       const saved = workRequest.result?.value as Partial<WorkPreferences> | undefined;
@@ -105,7 +106,7 @@ export async function readWorkSetup(): Promise<{ preferences: WorkPreferences; a
       };
       const allowances = Object.fromEntries((allowanceRequest.result as { date: string; cents: number }[]).map(row => [row.date, row.cents]));
       db.close();
-      resolve({ preferences, allowances });
+      resolve({ preferences, companies: preferences.companies, allowances });
     };
     transaction.onabort = () => { db.close(); reject(transaction.error ?? new Error("Não foi possível carregar as configurações.")); };
   });
@@ -118,10 +119,31 @@ export async function saveDailySetup(date: string, cents: number, company: strin
   const db = await openDB();
   return new Promise((resolve, reject) => {
     const transaction = db.transaction(["work", "allowances"], "readwrite");
-    transaction.objectStore("work").put({ id: "preferences", value: { company: company.trim(), weekStartsOn } });
+    const workStore = transaction.objectStore("work");\n    const existingRequest = workStore.get("companies");\n    existingRequest.onsuccess = () => {\n      const existing = Array.isArray(existingRequest.result?.value) ? existingRequest.result.value.filter((name: unknown): name is string => typeof name === "string") : [];\n      const companies = Array.from(new Set([...existing, company.trim()]));\n      workStore.put({ id: "companies", value: companies });\n      workStore.put({ id: "preferences", value: { company: company.trim(), weekStartsOn } });\n    };
     transaction.objectStore("allowances").put({ date, cents });
     transaction.oncomplete = () => { db.close(); resolve(); };
     transaction.onabort = () => { db.close(); reject(transaction.error ?? new Error("Não foi possível salvar as configurações.")); };
+  });
+}
+
+
+export async function deleteSavedCompany(company: string): Promise<void> {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction("work", "readwrite");
+    const store = transaction.objectStore("work");
+    const request = store.get("companies");
+    request.onsuccess = () => {
+      const existing = Array.isArray(request.result?.value) ? request.result.value.filter((name: unknown): name is string => typeof name === "string") : [];
+      store.put({ id: "companies", value: existing.filter(name => name !== company) });
+      const prefs = store.get("preferences");
+      prefs.onsuccess = () => {
+        const value = prefs.result?.value as { company?: string; weekStartsOn?: number } | undefined;
+        if (value?.company === company) store.put({ id: "preferences", value: { ...value, company: "" } });
+      };
+    };
+    transaction.oncomplete = () => { db.close(); resolve(); };
+    transaction.onabort = () => { db.close(); reject(transaction.error ?? new Error("Não foi possível excluir a empresa.")); };
   });
 }
 
