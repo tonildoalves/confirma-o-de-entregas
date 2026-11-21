@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
-import { ArrowUpRight, Plus, Package, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, Plus, Package, ShieldCheck, House } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { dailyTotals, daySummary, localDateKey, money, parseBRL, readAllowance, readDeliveries, type Delivery, type Platform } from "@/lib/deliveries";
@@ -90,7 +90,7 @@ function Index() {
   async function save(event: FormEvent) {
     event.preventDefault();
     const cents = parseBRL(value);
-    if (!platform) { setFormError("Escolha 99Food ou iFood."); return; }
+    if (!platform) { setFormError("Escolha 99Food, iFood ou Entregas da Casa."); return; }
     if (cents === null) { setFormError("Informe um valor válido, como R$ 12,50."); return; }
     setBusy(true); setFormError("");
     try {
@@ -123,11 +123,13 @@ function Index() {
             <div className="flex items-center justify-between gap-3"><dt>Minha diária</dt><dd className="tabular-nums" data-testid="allowance-money">{ready ? money(summary.allowanceCents) : "—"}</dd></div>
             <div className="flex items-center justify-between gap-3"><dt className="text-food99">+ Total 99Food</dt><dd className="tabular-nums">{ready ? money(summary.food99Cents) : "—"}</dd></div>
             <div className="flex items-center justify-between gap-3"><dt className="text-ifood-readable">+ Total iFood</dt><dd className="tabular-nums">{ready ? money(summary.ifoodCents) : "—"}</dd></div>
+            <div className="flex items-center justify-between gap-3"><dt className="flex min-w-0 items-center gap-2 text-house"><House aria-hidden="true" className="size-4 shrink-0" />+ Entregas da Casa</dt><dd className="shrink-0 tabular-nums">{ready ? money(summary.houseCents) : "—"}</dd></div>
           </dl>
           <Button variant="outline" className="mt-3 h-11 w-full" disabled={!ready || busy} onClick={() => { const date = localDateKey(Date.now()); setAllowanceDate(date); setAllowanceValue(((allowances[date] ?? 0) / 100).toFixed(2).replace(".", ",")); setAllowanceError(""); setAllowanceOpen(true); }}>Editar Minha diária (R$)</Button>
-          <div className="mt-5 grid grid-cols-3 divide-x divide-border text-center">
+          <div className="mt-5 grid grid-cols-2 gap-y-4 text-center sm:grid-cols-4">
             <div><p className="text-sm text-food99">99Food</p><p className="text-2xl font-bold" data-testid="food99-count">{ready ? totals.food99 : "—"}</p></div>
             <div><p className="text-sm text-ifood-readable">iFood</p><p className="text-2xl font-bold" data-testid="ifood-count">{ready ? totals.ifood : "—"}</p></div>
+            <div><p className="flex items-center justify-center gap-1 text-sm text-house"><House aria-hidden="true" className="size-4 shrink-0" />Entregas da Casa</p><p className="text-2xl font-bold" data-testid="house-count">{ready ? totals.house : "—"}</p></div>
             <div><p className="text-sm text-muted-foreground">Total</p><p className="text-2xl font-bold" data-testid="total-count">{ready ? totals.count : "—"}</p></div>
           </div>
         </div>
@@ -145,7 +147,7 @@ function Index() {
       </section>
       <section aria-labelledby="history-heading" className="mt-7">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 id="history-heading" className="text-lg font-bold">Histórico</h2><span className="text-xs text-muted-foreground">Últimos 7 dias · remoção automática</span></div>
-        {!ready ? <p className="py-5 text-sm text-muted-foreground">Carregando registros…</p> : <div className="border-t border-border"><PlatformHistory platform="99Food" records={records} now={now ?? 0} todayCents={summary.food99Cents} onRemove={setRemoving} /><PlatformHistory platform="iFood" records={records} now={now ?? 0} todayCents={summary.ifoodCents} onRemove={setRemoving} /></div>}
+        {!ready ? <p className="py-5 text-sm text-muted-foreground">Carregando registros…</p> : <div className="border-t border-border"><PlatformHistory platform="99Food" records={records} now={now ?? 0} todayCents={summary.food99Cents} onRemove={setRemoving} /><PlatformHistory platform="iFood" records={records} now={now ?? 0} todayCents={summary.ifoodCents} onRemove={setRemoving} /><PlatformHistory platform="Entregas da Casa" records={records} now={now ?? 0} todayCents={summary.houseCents} onRemove={setRemoving} /></div>}
       </section>
       <footer className="mt-6 border-t border-border pt-4 text-center text-xs leading-relaxed text-muted-foreground"><p className="flex items-center justify-center gap-2"><ShieldCheck aria-hidden="true" className="size-4 shrink-0" />Dados salvos somente neste aparelho.</p><p className="mt-2">Pensado e Editado por Tonildo Alves</p></footer>
       <Dialog open={allowanceOpen} onOpenChange={open => { if (!busy) setAllowanceOpen(open); }}>
@@ -155,7 +157,7 @@ function Index() {
         <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-lg">
           <DialogTitle>Registrar entrega</DialogTitle><DialogDescription>Salvo somente neste aparelho, com data e horário automáticos.</DialogDescription>
           <form onSubmit={save} className="space-y-5">
-            <fieldset><legend className="mb-2 text-sm font-semibold">Plataforma</legend><div className="grid grid-cols-2 gap-3">{(["99Food", "iFood"] as const).map(item => <Button key={item} type="button" variant="outline" aria-pressed={platform === item} className={`h-14 text-base font-bold ${platform === item ? (item === "99Food" ? "border-food99 bg-food99 text-food99-foreground hover:bg-food99/90 hover:text-food99-foreground" : "border-ifood bg-ifood text-ifood-foreground hover:bg-ifood/90 hover:text-ifood-foreground") : ""}`} onClick={() => setPlatform(item)}>{item}</Button>)}</div></fieldset>
+            <fieldset><legend className="mb-2 text-sm font-semibold">Plataforma</legend><div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{(["99Food", "iFood", "Entregas da Casa"] as const).map(item => <Button key={item} type="button" variant="outline" aria-pressed={platform === item} className={`h-auto min-h-14 whitespace-normal px-2 py-3 text-base font-bold ${item === "Entregas da Casa" ? "col-span-2 sm:col-span-1" : ""} ${platform === item ? (item === "99Food" ? "border-food99 bg-food99 text-food99-foreground hover:bg-food99/90 hover:text-food99-foreground" : item === "iFood" ? "border-ifood bg-ifood text-ifood-foreground hover:bg-ifood/90 hover:text-ifood-foreground" : "border-house bg-house text-house-foreground hover:bg-house/90 hover:text-house-foreground") : ""}`} onClick={() => setPlatform(item)}>{item === "Entregas da Casa" && <House aria-hidden="true" className="size-5 shrink-0" />}{item}</Button>)}</div></fieldset>
             <div><label htmlFor="delivery-value" className="mb-2 block text-sm font-semibold">Valor recebido (R$) <span className="text-muted-foreground">· obrigatório</span></label><input id="delivery-value" type="text" inputMode="decimal" autoComplete="off" required placeholder="12,50" value={value} onChange={event => setValue(event.target.value)} aria-invalid={Boolean(formError)} aria-describedby={formError ? "delivery-error" : undefined} className="h-14 w-full rounded-md border border-input bg-background px-4 text-xl tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring" /></div>
             {formError && <p id="delivery-error" role="alert" className="text-sm text-ifood-readable">{formError}</p>}
             <Button type="submit" className="h-14 w-full text-base font-bold" disabled={busy}>{busy ? "Salvando…" : "Salvar entrega"}</Button>

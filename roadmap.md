@@ -1,4 +1,5 @@
 # Delivery control
+- [x] Added Entregas da Casa to registration, daily counters/amounts and shared history without changing IndexedDB or official shortcuts; 10 tests passed, browser verified all three flows, legacy records, reload, deletion, zero value and expiration, desktop/mobile 320/390 checked; build OK, no deployment.
 - [x] Daily allowance saved by local date, editable and independent from deliveries; totals include it exactly once.
 - [x] Collapsed platform histories with today's counts/amounts and seven-day records grouped by local date; compact footer and credit.
 - [x] Seven tests passed; browser verified allowance save/edit/reload, isolated dates, existing database upgrade, platform panels, deletion totals and mobile 320/390 widths; compilation OK; no deployment.

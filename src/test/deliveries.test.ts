@@ -9,7 +9,7 @@ describe("delivery rules", () => {
     const yesterday = new Date(2026, 10, 9, 12).getTime();
     const records: Delivery[] = [{ id: "1", platform: "99Food", cents: 1235, createdAt: now }, { id: "2", platform: "iFood", cents: 850, createdAt: now }];
     const allowances = { [localDateKey(now)]: 8000 };
-    expect(daySummary(records, now, allowances)).toEqual({ allowanceCents: 8000, food99Cents: 1235, ifoodCents: 850, totalCents: 10085 });
+    expect(daySummary(records, now, allowances)).toEqual({ allowanceCents: 8000, food99Cents: 1235, ifoodCents: 850, houseCents: 0, totalCents: 10085 });
     expect(dailyTotals(records, now).count).toBe(2);
     expect(daySummary(records, now, { ...allowances, [localDateKey(now)]: 9000 }).totalCents).toBe(11085);
     expect(daySummary(records, tomorrow, allowances).totalCents).toBe(0);
@@ -24,6 +24,41 @@ describe("delivery rules", () => {
     expect(groups.map(group => group.date)).toEqual(["2026-11-10", "2026-11-09"]);
     expect(groups.flatMap(group => group.records.map(record => record.id))).toEqual(["1", "3"]);
     expect(platformHistory(records, "iFood").flatMap(group => group.records.map(record => record.id))).toEqual(["2"]);
+  });
+  it("counts and sums house deliveries alongside both legacy platforms and the allowance", () => {
+    const now = new Date(2026, 10, 21, 12).getTime();
+    const records: Delivery[] = [
+      { id: "99", platform: "99Food", cents: 1235, createdAt: now },
+      { id: "ifood", platform: "iFood", cents: 850, createdAt: now },
+      { id: "house", platform: "Entregas da Casa", cents: 1500, createdAt: now },
+      { id: "house-free", platform: "Entregas da Casa", cents: 0, createdAt: now },
+      { id: "house-old", platform: "Entregas da Casa", cents: 2000, createdAt: now - 86400000 },
+    ];
+    expect(dailyTotals(records, now)).toEqual({ food99: 1, ifood: 1, house: 2, count: 4, cents: 3585 });
+    expect(daySummary(records, now, { [localDateKey(now)]: 8000 })).toEqual({ food99Cents: 1235, ifoodCents: 850, houseCents: 1500, allowanceCents: 8000, totalCents: 11585 });
+    const remaining = records.filter(record => record.id !== "house");
+    expect(dailyTotals(remaining, now)).toEqual({ food99: 1, ifood: 1, house: 1, count: 3, cents: 2085 });
+    expect(daySummary(remaining, now, { [localDateKey(now)]: 8000 }).totalCents).toBe(10085);
+  });
+  it("isolates house history by local date and preserves the two existing platform histories", () => {
+    const now = new Date(2026, 10, 21, 12).getTime();
+    const records: Delivery[] = [
+      { id: "99", platform: "99Food", cents: 100, createdAt: now },
+      { id: "ifood", platform: "iFood", cents: 200, createdAt: now },
+      { id: "house", platform: "Entregas da Casa", cents: 300, createdAt: now },
+      { id: "house-yesterday", platform: "Entregas da Casa", cents: 400, createdAt: now - 86400000 },
+    ];
+    const groups = platformHistory(records, "Entregas da Casa");
+    expect(groups.map(group => group.date)).toEqual(["2026-11-21", "2026-11-20"]);
+    expect(groups.flatMap(group => group.records.map(record => record.id))).toEqual(["house", "house-yesterday"]);
+    expect(platformHistory(records, "99Food").flatMap(group => group.records.map(record => record.id))).toEqual(["99"]);
+    expect(platformHistory(records, "iFood").flatMap(group => group.records.map(record => record.id))).toEqual(["ifood"]);
+  });
+  it("applies the same seven-day retention boundary to house deliveries", () => {
+    const now = new Date(2026, 10, 21, 12).getTime();
+    const record: Delivery = { id: "house", platform: "Entregas da Casa", cents: 1500, createdAt: now - RETENTION_MS };
+    expect(isRecent(record, now)).toBe(true);
+    expect(isRecent({ ...record, createdAt: record.createdAt - 1 }, now)).toBe(false);
   });
   it("requires a value and accepts reais with cents", () => {
     expect(parseBRL("")).toBeNull();
@@ -41,8 +76,8 @@ describe("delivery rules", () => {
       { id: "2", platform: "iFood", cents: 850, createdAt: now },
       { id: "3", platform: "iFood", cents: 2000, createdAt: new Date(2026, 10, 9, 23).getTime() },
     ];
-    expect(dailyTotals(records, now)).toEqual({ food99: 1, ifood: 1, count: 2, cents: 2085 });
-    expect(dailyTotals(records.filter(record => record.id !== "1"), now)).toEqual({ food99: 0, ifood: 1, count: 1, cents: 850 });
+    expect(dailyTotals(records, now)).toEqual({ food99: 1, ifood: 1, house: 0, count: 2, cents: 2085 });
+    expect(dailyTotals(records.filter(record => record.id !== "1"), now)).toEqual({ food99: 0, ifood: 1, house: 0, count: 1, cents: 850 });
   });
   it("keeps recent records and expires only records older than seven full days", () => {
     const now = new Date(2026, 10, 10, 12).getTime();

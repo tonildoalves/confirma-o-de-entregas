@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, Trash2 } from "lucide-react";
+import { ChevronDown, House, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { dailyTotals, money, platformHistory, type Delivery, type Platform } from "@/lib/deliveries";
 
@@ -7,14 +7,14 @@ type Props = { platform: Platform; records: Delivery[]; now: number; todayCents:
 
 export function PlatformHistory({ platform, records, now, todayCents, onRemove }: Props) {
   const [expanded, setExpanded] = useState(false);
-  const id = platform === "99Food" ? "history-99food" : "history-ifood";
+  const id = platform === "99Food" ? "history-99food" : platform === "iFood" ? "history-ifood" : "history-house";
   const totals = dailyTotals(records, now);
-  const count = platform === "99Food" ? totals.food99 : totals.ifood;
+  const count = platform === "99Food" ? totals.food99 : platform === "iFood" ? totals.ifood : totals.house;
   const groups = platformHistory(records, platform);
   return (
     <div className="border-b border-border">
       <Button variant="ghost" className="h-auto min-h-16 w-full justify-between gap-3 rounded-none px-1 py-3 text-left whitespace-normal" id={`${id}-button`} aria-expanded={expanded} aria-controls={id} onClick={() => setExpanded(current => !current)}>
-        <span className="min-w-0"><span className={`block text-base font-bold ${platform === "99Food" ? "text-food99" : "text-ifood-readable"}`}>{platform}</span><span className="block text-xs text-muted-foreground">Hoje · {count} {count === 1 ? "entrega" : "entregas"}</span></span>
+        <span className="min-w-0"><span className={`flex items-center gap-2 text-base font-bold ${platform === "99Food" ? "text-food99" : platform === "iFood" ? "text-ifood-readable" : "text-house"}`}>{platform === "Entregas da Casa" && <House aria-hidden="true" className="size-5 shrink-0" />}{platform}</span><span className="block text-xs text-muted-foreground">Hoje · {count} {count === 1 ? "entrega" : "entregas"}</span></span>
         <span className="ml-auto font-bold tabular-nums">{money(todayCents)}</span><ChevronDown aria-hidden="true" className={`shrink-0 transition-transform motion-reduce:transition-none ${expanded ? "rotate-180" : ""}`} />
       </Button>
       <div id={id} role="region" aria-labelledby={`${id}-button`} hidden={!expanded} className="pb-3">

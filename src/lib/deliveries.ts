@@ -1,4 +1,4 @@
-export type Platform = "99Food" | "iFood";
+export type Platform = "99Food" | "iFood" | "Entregas da Casa";
 export type Delivery = { id: string; platform: Platform; cents: number; createdAt: number };
 export const RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -32,8 +32,9 @@ export function daySummary(records: Delivery[], now: number, allowances: Record<
   const today = records.filter(record => localDateKey(record.createdAt) === localDateKey(now));
   const food99Cents = today.filter(record => record.platform === "99Food").reduce((sum, record) => sum + record.cents, 0);
   const ifoodCents = today.filter(record => record.platform === "iFood").reduce((sum, record) => sum + record.cents, 0);
+  const houseCents = today.filter(record => record.platform === "Entregas da Casa").reduce((sum, record) => sum + record.cents, 0);
   const allowanceCents = allowances[localDateKey(now)] ?? 0;
-  return { food99Cents, ifoodCents, allowanceCents, totalCents: allowanceCents + food99Cents + ifoodCents };
+  return { food99Cents, ifoodCents, houseCents, allowanceCents, totalCents: allowanceCents + food99Cents + ifoodCents + houseCents };
 }
 export function dailyTotals(records: Delivery[], now: number) {
   const date = new Date(now).toDateString();
@@ -41,6 +42,7 @@ export function dailyTotals(records: Delivery[], now: number) {
   return {
     food99: today.filter(record => record.platform === "99Food").length,
     ifood: today.filter(record => record.platform === "iFood").length,
+    house: today.filter(record => record.platform === "Entregas da Casa").length,
     count: today.length,
     cents: today.reduce((total, record) => total + record.cents, 0),
   };

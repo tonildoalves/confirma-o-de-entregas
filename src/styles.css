@@ -113,6 +113,8 @@
   --ifood: oklch(0.585 0.225 25.5);
   --ifood-foreground: oklch(0.99 0 0);
   --ifood-readable: oklch(0.76 0.145 25.5);
+  --house: oklch(0.82 0.13 165);
+  --house-foreground: oklch(0.18 0 0);
 }
 
 @theme inline {
@@ -121,6 +123,8 @@
   --color-ifood: var(--ifood);
   --color-ifood-foreground: var(--ifood-foreground);
   --color-ifood-readable: var(--ifood-readable);
+  --color-house: var(--house);
+  --color-house-foreground: var(--house-foreground);
 }
 
 .dark {
