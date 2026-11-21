@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
-import { ArrowUpRight, Plus, Package, ShieldCheck, House } from "lucide-react";
+import { ArrowUpRight, Plus, Package, ShieldCheck, House, ShoppingBag, Utensils } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { dailyTotals, daySummary, localDateKey, money, parseBRL, readAllowance, readDeliveries, type Delivery, type Platform } from "@/lib/deliveries";
@@ -126,11 +126,26 @@ function Index() {
             <div className="flex items-center justify-between gap-3"><dt className="flex min-w-0 items-center gap-2 text-house"><House aria-hidden="true" className="size-4 shrink-0" />+ Entregas da Casa</dt><dd className="shrink-0 tabular-nums">{ready ? money(summary.houseCents) : "—"}</dd></div>
           </dl>
           <Button variant="outline" className="mt-3 h-11 w-full" disabled={!ready || busy} onClick={() => { const date = localDateKey(Date.now()); setAllowanceDate(date); setAllowanceValue(((allowances[date] ?? 0) / 100).toFixed(2).replace(".", ",")); setAllowanceError(""); setAllowanceOpen(true); }}>Editar Minha diária (R$)</Button>
-          <div className="mt-5 grid grid-cols-2 gap-y-4 text-center sm:grid-cols-4">
-            <div><p className="text-sm text-food99">99Food</p><p className="text-2xl font-bold" data-testid="food99-count">{ready ? totals.food99 : "—"}</p></div>
-            <div><p className="text-sm text-ifood-readable">iFood</p><p className="text-2xl font-bold" data-testid="ifood-count">{ready ? totals.ifood : "—"}</p></div>
-            <div><p className="flex items-center justify-center gap-1 text-sm text-house"><House aria-hidden="true" className="size-4 shrink-0" />Entregas da Casa</p><p className="text-2xl font-bold" data-testid="house-count">{ready ? totals.house : "—"}</p></div>
-            <div><p className="text-sm text-muted-foreground">Total</p><p className="text-2xl font-bold" data-testid="total-count">{ready ? totals.count : "—"}</p></div>
+          <div className="mt-5" role="group" aria-labelledby="counters-heading">
+            <h3 id="counters-heading" className="mb-3 text-sm font-semibold text-muted-foreground">Contadores de entregas</h3>
+            <div className="grid grid-cols-3 items-stretch gap-2 sm:gap-3">
+              <div className="delivery-counter bg-counter-food99">
+                <ShoppingBag aria-hidden="true" className="size-7 shrink-0 text-food99" />
+                <p className="text-sm font-semibold leading-5 sm:text-base">99Food</p>
+                <p className="w-full break-words text-4xl font-extrabold leading-none tabular-nums" data-testid="food99-count">{ready ? totals.food99 : "—"}</p>
+              </div>
+              <div className="delivery-counter bg-counter-ifood">
+                <Utensils aria-hidden="true" className="size-7 shrink-0 text-ifood-readable" />
+                <p className="text-sm font-semibold leading-5 sm:text-base">iFood</p>
+                <p className="w-full break-words text-4xl font-extrabold leading-none tabular-nums" data-testid="ifood-count">{ready ? totals.ifood : "—"}</p>
+              </div>
+              <div className="delivery-counter bg-counter-house">
+                <House aria-hidden="true" className="size-7 shrink-0 text-counter-house-icon" />
+                <p className="text-sm font-semibold leading-5 sm:text-base">Da Casa</p>
+                <p className="w-full break-words text-4xl font-extrabold leading-none tabular-nums" data-testid="house-count">{ready ? totals.house : "—"}</p>
+              </div>
+            </div>
+            <p className="mt-3 flex items-center justify-center gap-2 text-sm text-muted-foreground">Total de entregas <span className="font-bold tabular-nums text-foreground" data-testid="total-count">{ready ? totals.count : "—"}</span></p>
           </div>
         </div>
         <Button className="mt-4 h-14 w-full text-base font-bold active:scale-[0.98]" disabled={!ready || busy} onClick={() => { setPlatform(null); setValue(""); setFormError(""); setRegisterOpen(true); }}><Plus aria-hidden="true" />Registrar entrega</Button>

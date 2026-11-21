@@ -115,6 +115,11 @@
   --ifood-readable: oklch(0.76 0.145 25.5);
   --house: oklch(0.82 0.13 165);
   --house-foreground: oklch(0.18 0 0);
+  /* Individual delivery counter surfaces */
+  --counter-food99: oklch(0.22 0.025 155);
+  --counter-ifood: oklch(0.22 0.035 30);
+  --counter-house: oklch(0.22 0.035 255);
+  --counter-house-icon: oklch(0.8 0.09 245);
 }
 
 @theme inline {
@@ -125,6 +130,10 @@
   --color-ifood-readable: var(--ifood-readable);
   --color-house: var(--house);
   --color-house-foreground: var(--house-foreground);
+  --color-counter-food99: var(--counter-food99);
+  --color-counter-ifood: var(--counter-ifood);
+  --color-counter-house: var(--counter-house);
+  --color-counter-house-icon: var(--counter-house-icon);
 }
 
 .dark {
@@ -160,6 +169,20 @@
   --sidebar-accent-foreground: oklch(0.96 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.551 0.027 264.364);
+}
+
+@utility delivery-counter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 9rem;
+  gap: 0.75rem;
+  padding: 1rem 0.375rem;
+  border-radius: 0.5rem;
+  text-align: center;
+  color: var(--foreground);
 }
 
 /* Big one-thumb platform button with clear press feedback. */
