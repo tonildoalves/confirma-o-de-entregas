@@ -131,7 +131,7 @@ function Index() {
             <div className="flex items-center justify-between gap-3"><dt>Minha diária</dt><dd className="tabular-nums" data-testid="allowance-money">{ready ? money(summary.allowanceCents) : "—"}</dd></div>
             <div className="flex items-center justify-between gap-3"><dt className="text-food99">+ Total 99Food</dt><dd className="tabular-nums">{ready ? money(summary.food99Cents) : "—"}</dd></div>
             <div className="flex items-center justify-between gap-3"><dt className="text-ifood-readable">+ Total iFood</dt><dd className="tabular-nums">{ready ? money(summary.ifoodCents) : "—"}</dd></div>
-            <div className="flex items-center justify-between gap-3"><dt className="flex min-w-0 items-center gap-2 text-house"><House aria-hidden="true" className="size-4 shrink-0" />+ Entregas da Casa</dt><dd className="shrink-0 tabular-nums">{ready ? money(summary.houseCents) : "—"}</dd></div>
+            <div className="flex items-center justify-between gap-3"><dt className="text-house">+ Entregas da Casa</dt><dd className="shrink-0 tabular-nums">{ready ? money(summary.houseCents) : "—"}</dd></div>
           </dl>
           <Button variant="outline" className="mt-3 h-11 w-full" disabled={!ready || busy} onClick={() => { const date = localDateKey(Date.now()); setAllowanceDate(date); setAllowanceValue(((allowances[date] ?? 0) / 100).toFixed(2).replace(".", ",")); setAllowanceError(""); setNewCompany(false); setAllowanceOpen(true); }}>Editar Minha diária (R$)</Button>
           <div className="mt-5" role="group" aria-labelledby="counters-heading">
