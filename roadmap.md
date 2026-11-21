@@ -1,4 +1,7 @@
 # Delivery control
+- [ ] Add local company/shift configuration reusing date allowances, persistent active shift and confirmed archived summaries.
+- [ ] Add configurable local-week totals and compatible 10-day retention; organize compact mobile blocks.
+- [ ] Test rules, migration and complete shift flow, check mobile/desktop and compilation; do not publish.
 - [x] Added Entregas da Casa to registration, daily counters/amounts and shared history without changing IndexedDB or official shortcuts; 10 tests passed, browser verified all three flows, legacy records, reload, deletion, zero value and expiration, desktop/mobile 320/390 checked; build OK, no deployment.
 - [x] Daily allowance saved by local date, editable and independent from deliveries; totals include it exactly once.
 - [x] Collapsed platform histories with today's counts/amounts and seven-day records grouped by local date; compact footer and credit.

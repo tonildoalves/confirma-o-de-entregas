@@ -161,7 +161,7 @@ function Index() {
         <p className="mt-3 text-xs text-muted-foreground">As páginas oficiais abrem em nova aba e precisam de internet.</p>
       </section>
       <section aria-labelledby="history-heading" className="mt-7">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 id="history-heading" className="text-lg font-bold">Histórico</h2><span className="text-xs text-muted-foreground">Últimos 7 dias · remoção automática</span></div>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 id="history-heading" className="text-lg font-bold">Histórico</h2><span className="text-xs text-muted-foreground">Últimos 10 dias · remoção automática</span></div>
         {!ready ? <p className="py-5 text-sm text-muted-foreground">Carregando registros…</p> : <div className="border-t border-border"><PlatformHistory platform="99Food" records={records} now={now ?? 0} todayCents={summary.food99Cents} onRemove={setRemoving} /><PlatformHistory platform="iFood" records={records} now={now ?? 0} todayCents={summary.ifoodCents} onRemove={setRemoving} /><PlatformHistory platform="Entregas da Casa" records={records} now={now ?? 0} todayCents={summary.houseCents} onRemove={setRemoving} /></div>}
       </section>
       <footer className="mt-6 border-t border-border pt-4 text-center text-xs leading-relaxed text-muted-foreground"><p className="flex items-center justify-center gap-2"><ShieldCheck aria-hidden="true" className="size-4 shrink-0" />Dados salvos somente neste aparelho.</p><p className="mt-2">Pensado e Editado por Tonildo Alves</p></footer>

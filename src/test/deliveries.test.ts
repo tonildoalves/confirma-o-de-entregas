@@ -16,7 +16,7 @@ describe("delivery rules", () => {
     expect(daySummary(records, yesterday, allowances).totalCents).toBe(0);
     expect(daySummary(records.slice(1), now, allowances).totalCents).toBe(8850);
   });
-  it("groups seven-day histories by local date and platform without duplicates", () => {
+  it("groups retained histories by local date and platform without duplicates", () => {
     const now = new Date(2026, 10, 10, 12).getTime();
     const yesterday = new Date(2026, 10, 9, 12).getTime();
     const records: Delivery[] = [{ id: "1", platform: "99Food", cents: 100, createdAt: now }, { id: "2", platform: "iFood", cents: 200, createdAt: now }, { id: "3", platform: "99Food", cents: 300, createdAt: yesterday }];
@@ -54,7 +54,7 @@ describe("delivery rules", () => {
     expect(platformHistory(records, "99Food").flatMap(group => group.records.map(record => record.id))).toEqual(["99"]);
     expect(platformHistory(records, "iFood").flatMap(group => group.records.map(record => record.id))).toEqual(["ifood"]);
   });
-  it("applies the same seven-day retention boundary to house deliveries", () => {
+  it("applies the same ten-day retention boundary to house deliveries", () => {
     const now = new Date(2026, 10, 21, 12).getTime();
     const record: Delivery = { id: "house", platform: "Entregas da Casa", cents: 1500, createdAt: now - RETENTION_MS };
     expect(isRecent(record, now)).toBe(true);
@@ -79,9 +79,9 @@ describe("delivery rules", () => {
     expect(dailyTotals(records, now)).toEqual({ food99: 1, ifood: 1, house: 0, count: 2, cents: 2085 });
     expect(dailyTotals(records.filter(record => record.id !== "1"), now)).toEqual({ food99: 0, ifood: 1, house: 0, count: 1, cents: 850 });
   });
-  it("keeps recent records and expires only records older than seven full days", () => {
+  it("keeps recent records and expires only records older than ten full days", () => {
     const now = new Date(2026, 10, 10, 12).getTime();
-    expect(RETENTION_MS).toBe(604800000);
+    expect(RETENTION_MS).toBe(864000000);
     const record: Delivery = { id: "1", platform: "99Food", cents: 1000, createdAt: now - RETENTION_MS };
     expect(isRecent(record, now)).toBe(true);
     expect(isRecent({ ...record, createdAt: record.createdAt - 1 }, now)).toBe(false);

@@ -1,6 +1,6 @@
 export type Platform = "99Food" | "iFood" | "Entregas da Casa";
 export type Delivery = { id: string; platform: Platform; cents: number; createdAt: number };
-export const RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
+export const RETENTION_MS = 10 * 24 * 60 * 60 * 1000;
 
 export function parseBRL(value: string): number | null {
   const normalized = value.trim().replace(/^R\$\s*/, "");
@@ -48,13 +48,15 @@ export function dailyTotals(records: Delivery[], now: number) {
   };
 }
 
-function openDB(): Promise<IDBDatabase> {
+export function openDB(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open("confirmacao-entregas", 2);
+    const request = indexedDB.open("confirmacao-entregas", 3);
     request.onupgradeneeded = () => {
       const db = request.result;
       if (!db.objectStoreNames.contains("deliveries")) db.createObjectStore("deliveries", { keyPath: "id" });
       if (!db.objectStoreNames.contains("allowances")) db.createObjectStore("allowances", { keyPath: "date" });
+      if (!db.objectStoreNames.contains("work")) db.createObjectStore("work", { keyPath: "id" });
+      if (!db.objectStoreNames.contains("shifts")) db.createObjectStore("shifts", { keyPath: "id" });
     };
     request.onsuccess = () => {
       request.result.onversionchange = () => request.result.close();
