@@ -3,7 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { ArrowUpRight, Plus, Package, ShieldCheck, House, ShoppingBag, Utensils } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { dailyTotals, daySummary, localDateKey, money, parseBRL, readAllowance, readDeliveries, type Delivery, type Platform } from "@/lib/deliveries";
+import { dailyTotals, daySummary, localDateKey, money, parseBRL, readAllowance, readDeliveries, readWorkSetup, saveDailySetup, weeklySummary, type Delivery, type Platform, type WorkPreferences } from "@/lib/deliveries";
 import { PlatformHistory } from "@/components/PlatformHistory";
 
 export const Route = createFileRoute("/")({
@@ -52,6 +52,9 @@ function Index() {
   const [allowanceValue, setAllowanceValue] = useState("");
   const [allowanceError, setAllowanceError] = useState("");
   const [allowanceDate, setAllowanceDate] = useState("");
+  const [company, setCompany] = useState("");
+  const [weekStartsOn, setWeekStartsOn] = useState("0");
+  const [preferencesReady, setPreferencesReady] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -59,8 +62,8 @@ function Index() {
       try {
         const timestamp = Date.now();
         const date = localDateKey(timestamp);
-        const [rows, allowance] = await Promise.all([readDeliveries(), readAllowance(date)]);
-        if (alive) { setRecords(rows); setAllowances(current => ({ ...current, [date]: allowance })); setNow(timestamp); setReady(true); setError(""); }
+        const [rows, allowance, setup] = await Promise.all([readDeliveries(), readAllowance(date), readWorkSetup()]);
+        if (alive) { setRecords(rows); setAllowances(setup.allowances); setAllowances(current => ({ ...current, [date]: allowance })); setCompany(setup.preferences.company); setWeekStartsOn(String(setup.preferences.weekStartsOn)); setPreferencesReady(true); setNow(timestamp); setReady(true); setError(""); }
       } catch {
         if (alive) setError("Não foi possível acessar os dados deste aparelho. Libere o armazenamento do navegador e reabra o app.");
       }
@@ -75,6 +78,8 @@ function Index() {
 
   const totals = dailyTotals(records, now ?? 0);
   const summary = daySummary(records, now ?? 0, allowances);
+  const weekly = weeklySummary(records, allowances, now ?? 0, Number(weekStartsOn));
+  const weekLabel = now ? `${new Date(weekly.start).toLocaleDateString("pt-BR")} a ${new Date(weekly.end - 86400000).toLocaleDateString("pt-BR")}` : "—";
   async function saveAllowance(event: FormEvent) {
     event.preventDefault();
     const cents = parseBRL(allowanceValue);
@@ -82,8 +87,9 @@ function Index() {
     if (localDateKey(Date.now()) !== allowanceDate) { setAllowanceError("O dia mudou. Feche e reabra Minha diária para informar o valor de hoje."); return; }
     setBusy(true); setAllowanceError("");
     try {
-      const saved = await readAllowance(allowanceDate, cents);
-      setAllowances(current => ({ ...current, [allowanceDate]: saved })); setNow(Date.now()); setAllowanceOpen(false); setNotice("Diária de hoje salva neste aparelho.");
+      await saveDailySetup(allowanceDate, cents, company, Number(weekStartsOn));
+      const saved = await readAllowance(allowanceDate);
+      setAllowances(current => ({ ...current, [allowanceDate]: saved })); setNow(Date.now()); setAllowanceOpen(false); setNotice("Diária, empresa e semana salvas neste aparelho.");
     } catch { setAllowanceError("Não foi possível salvar a diária. Tente novamente."); }
     finally { setBusy(false); }
   }
@@ -152,6 +158,12 @@ function Index() {
         <p role="status" className="mt-2 text-sm text-muted-foreground">{notice}</p>
         {error && <p role="alert" className="mt-2 text-sm text-ifood-readable">{error}</p>}
       </section>
+      <section aria-labelledby="weekly-heading" className="mb-7 rounded-xl border border-border p-4">
+        <div className="mb-3 flex flex-wrap items-start justify-between gap-2"><div><h2 id="weekly-heading" className="text-lg font-bold">Resumo da semana</h2><p className="mt-1 text-xs text-muted-foreground">{company.trim() ? `${company} · ` : ""}{weekLabel}</p></div><span className="text-xs text-muted-foreground">7 dias</span></div>
+        <p className="text-xs font-semibold text-muted-foreground">TOTAL ACUMULADO</p><p className="mt-1 text-3xl font-extrabold tabular-nums" data-testid="weekly-total">{ready ? money(weekly.totalCents) : "—"}</p>
+        <dl className="mt-3 space-y-2 text-sm"><div className="flex justify-between gap-3"><dt>Diárias registradas</dt><dd className="tabular-nums">{ready ? money(weekly.allowanceCents) : "—"}</dd></div><div className="flex justify-between gap-3"><dt className="text-food99">99Food</dt><dd className="tabular-nums">{ready ? money(weekly.food99Cents) : "—"}</dd></div><div className="flex justify-between gap-3"><dt className="text-ifood-readable">iFood</dt><dd className="tabular-nums">{ready ? money(weekly.ifoodCents) : "—"}</dd></div><div className="flex justify-between gap-3"><dt className="text-house">Entregas da Casa</dt><dd className="tabular-nums">{ready ? money(weekly.houseCents) : "—"}</dd></div></dl>
+        <p className="mt-3 text-xs text-muted-foreground">A diária entra somente nas datas em que foi cadastrada.</p>
+      </section>
       <section aria-labelledby="official-heading">
         <h2 id="official-heading" className="text-lg font-bold">Confirmação oficial</h2>
         <p className="mb-4 mt-1 text-sm leading-relaxed text-muted-foreground">Confira o número do pedido e siga as instruções da plataforma</p>
@@ -166,7 +178,7 @@ function Index() {
       </section>
       <footer className="mt-6 border-t border-border pt-4 text-center text-xs leading-relaxed text-muted-foreground"><p className="flex items-center justify-center gap-2"><ShieldCheck aria-hidden="true" className="size-4 shrink-0" />Dados salvos somente neste aparelho.</p><p className="mt-2">Pensado e Editado por Tonildo Alves</p></footer>
       <Dialog open={allowanceOpen} onOpenChange={open => { if (!busy) setAllowanceOpen(open); }}>
-        <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-lg"><DialogTitle>Minha diária (R$)</DialogTitle><DialogDescription>Valor fixo somente para hoje. Não conta como entrega nem é repetido nos próximos dias.</DialogDescription><form onSubmit={saveAllowance} className="space-y-4"><div><label htmlFor="allowance-value" className="mb-2 block text-sm font-semibold">Minha diária (R$)</label><input id="allowance-value" type="text" inputMode="decimal" autoComplete="off" required value={allowanceValue} onChange={event => setAllowanceValue(event.target.value)} aria-invalid={Boolean(allowanceError)} aria-describedby={allowanceError ? "allowance-error" : undefined} className="h-14 w-full rounded-md border border-input bg-background px-4 text-xl tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring" /></div>{allowanceError && <p id="allowance-error" role="alert" className="text-sm text-ifood-readable">{allowanceError}</p>}<Button type="submit" disabled={busy} className="h-14 w-full text-base font-bold">{busy ? "Salvando…" : "Salvar diária"}</Button></form></DialogContent>
+        <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-lg"><DialogTitle>Minha diária e semana</DialogTitle><DialogDescription>Informe sua diária de hoje, a empresa e o dia em que começa seu ciclo semanal de 7 dias.</DialogDescription><form onSubmit={saveAllowance} className="space-y-4"><div><label htmlFor="allowance-value" className="mb-2 block text-sm font-semibold">Valor da diária (R$)</label><input id="allowance-value" type="text" inputMode="decimal" autoComplete="off" required value={allowanceValue} onChange={event => setAllowanceValue(event.target.value)} aria-invalid={Boolean(allowanceError)} aria-describedby={allowanceError ? "allowance-error" : undefined} className="h-14 w-full rounded-md border border-input bg-background px-4 text-xl tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring" /></div><div><label htmlFor="company-name" className="mb-2 block text-sm font-semibold">Nome da empresa</label><input id="company-name" type="text" maxLength={80} required placeholder="Ex.: Minha empresa" value={company} onChange={event => setCompany(event.target.value)} className="h-12 w-full rounded-md border border-input bg-background px-4 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring" /></div><div><label htmlFor="week-start" className="mb-2 block text-sm font-semibold">Minha semana começa na</label><select id="week-start" value={weekStartsOn} onChange={event => setWeekStartsOn(event.target.value)} className="h-12 w-full rounded-md border border-input bg-background px-4 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring">{["Domingo","Segunda-feira","Terça-feira","Quarta-feira","Quinta-feira","Sexta-feira","Sábado"].map((day,index) => <option key={day} value={index}>{day}</option>)}</select><p className="mt-1 text-xs text-muted-foreground">O período semanal terá 7 dias, terminando na véspera do próximo início.</p></div>{allowanceError && <p id="allowance-error" role="alert" className="text-sm text-ifood-readable">{allowanceError}</p>}<Button type="submit" disabled={busy || !preferencesReady} className="h-14 w-full text-base font-bold">{busy ? "Salvando…" : "Salvar diária e empresa"}</Button></form></DialogContent>
       </Dialog>
       <Dialog open={registerOpen} onOpenChange={open => { if (!busy) setRegisterOpen(open); }}>
         <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-lg">
