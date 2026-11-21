@@ -82,6 +82,68 @@ export async function readAllowance(date: string, cents?: number): Promise<numbe
   });
 }
 
+
+export type WorkPreferences = { company: string; weekStartsOn: number };
+export type WeeklySummary = { start: number; end: number; allowanceCents: number; food99Cents: number; ifoodCents: number; houseCents: number; totalCents: number };
+
+export async function readWorkSetup(): Promise<{ preferences: WorkPreferences; allowances: Record<string, number> }> {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(["work", "allowances"], "readonly");
+    const workRequest = transaction.objectStore("work").get("preferences");
+    const legacyRequest = transaction.objectStore("work").get("config");
+    const allowanceRequest = transaction.objectStore("allowances").getAll();
+    let preferences: WorkPreferences = { company: "", weekStartsOn: 0 };
+    let allowances: Record<string, number> = {};
+    workRequest.onsuccess = () => {
+      const saved = workRequest.result?.value as Partial<WorkPreferences> | undefined;
+      const legacy = legacyRequest.result?.value as { company?: string; weekStartsOn?: number } | undefined;
+      const source = saved ?? legacy;
+      if (source) preferences = {
+        company: typeof source.company === "string" ? source.company : "",
+        weekStartsOn: Number.isInteger(source.weekStartsOn) && (source.weekStartsOn as number) >= 0 && (source.weekStartsOn as number) <= 6 ? source.weekStartsOn as number : 0,
+      };
+    };
+    allowanceRequest.onsuccess = () => {
+      allowances = Object.fromEntries((allowanceRequest.result as { date: string; cents: number }[]).map(row => [row.date, row.cents]));
+    };
+    transaction.oncomplete = () => { db.close(); resolve({ preferences, allowances }); };
+    transaction.onabort = () => { db.close(); reject(transaction.error ?? new Error("Não foi possível carregar as configurações.")); };
+  });
+}
+
+export async function saveDailySetup(date: string, cents: number, company: string, weekStartsOn: number): Promise<void> {
+  if (!Number.isSafeInteger(cents) || cents < 0) throw new Error("Valor da diária inválido.");
+  if (!company.trim()) throw new Error("Informe o nome da empresa.");
+  if (!Number.isInteger(weekStartsOn) || weekStartsOn < 0 || weekStartsOn > 6) throw new Error("Escolha o início da semana.");
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(["work", "allowances"], "readwrite");
+    transaction.objectStore("work").put({ id: "preferences", value: { company: company.trim(), weekStartsOn } });
+    transaction.objectStore("allowances").put({ date, cents });
+    transaction.oncomplete = () => { db.close(); resolve(); };
+    transaction.onabort = () => { db.close(); reject(transaction.error ?? new Error("Não foi possível salvar as configurações.")); };
+  });
+}
+
+export function weeklySummary(records: Delivery[], allowances: Record<string, number>, now: number, weekStartsOn: number): WeeklySummary {
+  const startDate = new Date(now);
+  startDate.setHours(0, 0, 0, 0);
+  startDate.setDate(startDate.getDate() - (startDate.getDay() - weekStartsOn + 7) % 7);
+  const endDate = new Date(startDate);
+  endDate.setDate(endDate.getDate() + 7);
+  const start = startDate.getTime();
+  const end = endDate.getTime();
+  const startKey = localDateKey(start);
+  const endKey = localDateKey(end);
+  const inWeek = records.filter(record => record.createdAt >= start && record.createdAt < end);
+  const allowanceCents = Object.entries(allowances).filter(([date]) => date >= startKey && date < endKey).reduce((sum, [, value]) => sum + value, 0);
+  const food99Cents = inWeek.filter(record => record.platform === "99Food").reduce((sum, record) => sum + record.cents, 0);
+  const ifoodCents = inWeek.filter(record => record.platform === "iFood").reduce((sum, record) => sum + record.cents, 0);
+  const houseCents = inWeek.filter(record => record.platform === "Entregas da Casa").reduce((sum, record) => sum + record.cents, 0);
+  return { start, end, allowanceCents, food99Cents, ifoodCents, houseCents, totalCents: allowanceCents + food99Cents + ifoodCents + houseCents };
+}
+
 // Every read/mutation prunes expired rows in the same committed transaction.
 export async function readDeliveries(change?: { add: Delivery } | { remove: string }): Promise<Delivery[]> {
   const db = await openDB();
