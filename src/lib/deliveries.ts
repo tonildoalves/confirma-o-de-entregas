@@ -200,7 +200,15 @@ export async function exportBackup(): Promise<BackupData> {
     ];
     transaction.oncomplete = () => {
       db.close();
-      resolve({ version: 1, exportedAt: Date.now(), deliveries: requests[0].result as Delivery[], allowances: requests[1].result, work: requests[2].result, shifts: requests[3].result });
+      const [deliveriesRequest, allowancesRequest, workRequest, shiftsRequest] = requests;
+      resolve({
+        version: 1,
+        exportedAt: Date.now(),
+        deliveries: (deliveriesRequest?.result ?? []) as Delivery[],
+        allowances: allowancesRequest?.result ?? [],
+        work: workRequest?.result ?? [],
+        shifts: shiftsRequest?.result ?? [],
+      });
     };
     transaction.onabort = () => { db.close(); reject(transaction.error ?? new Error("Não foi possível exportar o backup.")); };
   });
