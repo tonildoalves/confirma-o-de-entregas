@@ -1,10 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
-import { ArrowUpRight, Plus, Package, ShieldCheck, House, ShoppingBag, Utensils, Trash2 } from "lucide-react";
+import { ArrowUpRight, Plus, Package, ShieldCheck, House, ShoppingBag, Utensils, Trash2, CalendarCheck, Clock3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { dailyTotals, daySummary, localDateKey, money, parseBRL, readAllowance, readDeliveries, readWorkSetup, saveDailySetup, deleteSavedCompany, weeklySummary, type Delivery, type Platform } from "@/lib/deliveries";
 import { PlatformHistory } from "@/components/PlatformHistory";
+import { readWork, type ClosedShift } from "@/lib/work";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -57,6 +58,10 @@ function Index() {
   const [newCompany, setNewCompany] = useState(false);
   const [weekStartsOn, setWeekStartsOn] = useState("0");
   const [preferencesReady, setPreferencesReady] = useState(false);
+  const [closedDays, setClosedDays] = useState<ClosedShift[]>([]);
+  const [finishOpen, setFinishOpen] = useState(false);
+  const [finishDate, setFinishDate] = useState("");
+  const [finishError, setFinishError] = useState("");
 
   useEffect(() => {
     let alive = true;
@@ -65,7 +70,9 @@ function Index() {
         const timestamp = Date.now();
         const date = localDateKey(timestamp);
         const [rows, allowance, setup] = await Promise.all([readDeliveries(), readAllowance(date), readWorkSetup()]);
-        if (alive) { setRecords(rows); setAllowances(setup.allowances); setAllowances(current => ({ ...current, [date]: allowance })); setCompany(setup.preferences.company); setCompanies(setup.companies); setWeekStartsOn(String(setup.preferences.weekStartsOn)); setPreferencesReady(true); setNow(timestamp); setReady(true); setError(""); }
+        const work = await readWork();
+        if (alive) { setRecords(rows); setAllowances({ ...setup.allowances, [date]: allowance }); setCompany(setup.preferences.company); setCompanies(setup.companies); setWeekStartsOn(String(setup.preferences.weekStartsOn)); setPreferencesReady(true); setClosedDays(work.shifts); setNow(timestamp); setReady(true); setError(""); }
+        if (alive) setClosedDays(work.shifts);
       } catch {
         if (alive) setError("Não foi possível acessar os dados deste aparelho. Libere o armazenamento do navegador e reabra o app.");
       }
@@ -93,6 +100,39 @@ function Index() {
       const saved = await readAllowance(allowanceDate);
       setAllowances(current => ({ ...current, [allowanceDate]: saved })); setCompanies(current => Array.from(new Set([...current, company.trim()]))); setNow(Date.now()); setAllowanceOpen(false); setNotice("Diária, empresa e semana salvas neste aparelho.");
     } catch { setAllowanceError("Não foi possível salvar a diária. Tente novamente."); }
+    finally { setBusy(false); }
+  }
+  const todayClosed = closedDays.some(shift => localDateKey(shift.endedAt) === localDateKey(now ?? Date.now()));
+  const dayName = now ? new Date(now).toLocaleDateString("pt-BR", { weekday: "long" }) : "hoje";
+  function openFinishDay() {
+    const date = localDateKey(Date.now());
+    setFinishDate(date);
+    setAllowanceDate(date);
+    setAllowanceValue(((allowances[date] ?? 0) / 100).toFixed(2).replace(".", ","));
+    setFinishError("");
+    setFinishOpen(true);
+  }
+  async function finishDay(event: FormEvent) {
+    event.preventDefault();
+    const cents = parseBRL(allowanceValue);
+    if (cents === null) { setFinishError("Informe um valor válido, como R$ 80,00."); return; }
+    if (localDateKey(Date.now()) !== finishDate) { setFinishError("A data mudou. Feche esta janela e inicie o fechamento para o novo dia."); return; }
+    setBusy(true); setFinishError("");
+    try {
+      const current = await readWork();
+      const todayShift = current.shifts.find(shift => localDateKey(shift.endedAt) === finishDate);
+      if (todayShift) { setClosedDays(current.shifts); setFinishOpen(false); setNotice("Este dia já foi finalizado."); return; }
+      await saveDailySetup(finishDate, cents, company || "Trabalho diário", Number(weekStartsOn));
+      const completed = await readWork({ start: true });
+      const activeId = completed.active?.id;
+      if (!activeId) throw new Error("Não foi possível iniciar o fechamento diário.");
+      const closed = await readWork({ end: activeId });
+      setClosedDays(closed.shifts);
+      setAllowances(closed.allowances);
+      setNow(Date.now());
+      setFinishOpen(false);
+      setNotice(`Dia ${dayName} (${new Date(Date.now()).toLocaleDateString("pt-BR")}) finalizado e salvo neste aparelho.`);
+    } catch (cause) { setFinishError(cause instanceof Error ? cause.message : "Não foi possível finalizar o dia. Tente novamente."); }
     finally { setBusy(false); }
   }
   async function save(event: FormEvent) {
@@ -165,6 +205,8 @@ function Index() {
           </div>
         </div>
         <Button className="mt-4 h-14 w-full text-base font-bold active:scale-[0.98]" disabled={!ready || busy} onClick={() => { setPlatform(null); setValue(""); setFormError(""); setRegisterOpen(true); }}><Plus aria-hidden="true" />Registrar entrega</Button>
+        <Button variant={todayClosed ? "outline" : "default"} className="mt-3 h-14 w-full text-base font-bold active:scale-[0.98]" disabled={!ready || busy || todayClosed} onClick={openFinishDay}><CalendarCheck aria-hidden="true" />{todayClosed ? "Dia finalizado" : "Finalizar o dia"}</Button>
+        {todayClosed && <p className="mt-2 flex items-center justify-center gap-2 text-sm text-muted-foreground"><Clock3 aria-hidden="true" className="size-4" />Fechado em {now ? new Date(closedDays.find(shift => localDateKey(shift.endedAt) === localDateKey(now))?.endedAt ?? now).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "—"}</p>}
         <p role="status" className="mt-2 text-sm text-muted-foreground">{notice}</p>
         {error && <p role="alert" className="mt-2 text-sm text-ifood-readable">{error}</p>}
       </section>
@@ -181,6 +223,28 @@ function Index() {
       <footer className="mt-6 border-t border-border pt-4 text-center text-xs leading-relaxed text-muted-foreground"><p className="flex items-center justify-center gap-2"><ShieldCheck aria-hidden="true" className="size-4 shrink-0" />Dados salvos somente neste aparelho.</p><p className="mt-2">Pensado e Editado por Tonildo Alves</p></footer>
       <Dialog open={allowanceOpen} onOpenChange={open => { if (!busy) setAllowanceOpen(open); }}>
         <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-lg"><DialogTitle>Minha diária e semana</DialogTitle><DialogDescription>Informe sua diária de hoje, a empresa e o dia em que começa seu ciclo semanal de 7 dias.</DialogDescription><form onSubmit={saveAllowance} className="space-y-4"><div><label htmlFor="allowance-value" className="mb-2 block text-sm font-semibold">Valor da diária (R$)</label><input id="allowance-value" type="text" inputMode="decimal" autoComplete="off" required value={allowanceValue} onChange={event => setAllowanceValue(event.target.value)} aria-invalid={Boolean(allowanceError)} aria-describedby={allowanceError ? "allowance-error" : undefined} className="h-14 w-full rounded-md border border-input bg-background px-4 text-xl tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring" /></div><div><label htmlFor="company-name" className="mb-2 block text-sm font-semibold">Empresa</label>{companies.length > 0 && !newCompany ? <div className="flex gap-2"><select id="company-name" value={company} onChange={event => setCompany(event.target.value)} className="h-12 min-w-0 flex-1 rounded-md border border-input bg-background px-4 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring"><option value="">Selecione uma empresa</option>{companies.map(name => <option key={name} value={name}>{name}</option>)}</select><Button type="button" variant="outline" className="h-12 shrink-0" aria-label="Excluir empresa selecionada" title="Excluir empresa selecionada" disabled={!company} onClick={async () => { if (!company || !window.confirm(`Excluir a empresa "${company}" da lista salva neste aparelho?`)) return; try { await deleteSavedCompany(company); setCompanies(current => current.filter(name => name !== company)); setCompany(""); setNotice("Empresa removida da lista deste aparelho."); } catch { setAllowanceError("Não foi possível excluir a empresa."); } }}><Trash2 className="size-4" /></Button></div> : <input id="company-name" type="text" maxLength={80} required placeholder="Ex.: Minha empresa" value={company} onChange={event => setCompany(event.target.value)} className="h-12 w-full rounded-md border border-input bg-background px-4 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring" />}{companies.length > 0 && <Button type="button" variant="link" className="mt-1 h-auto px-0" onClick={() => { setNewCompany(value => !value); setCompany(""); }}>{newCompany ? "Escolher empresa já cadastrada" : "Cadastrar outra empresa"}</Button>}</div><div><label htmlFor="week-start" className="mb-2 block text-sm font-semibold">Minha semana começa na</label><select id="week-start" value={weekStartsOn} onChange={event => setWeekStartsOn(event.target.value)} className="h-12 w-full rounded-md border border-input bg-background px-4 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring">{["Domingo","Segunda-feira","Terça-feira","Quarta-feira","Quinta-feira","Sexta-feira","Sábado"].map((day,index) => <option key={day} value={index}>{day}</option>)}</select><p className="mt-1 text-xs text-muted-foreground">O período semanal terá 7 dias, terminando na véspera do próximo início.</p></div>{allowanceError && <p id="allowance-error" role="alert" className="text-sm text-ifood-readable">{allowanceError}</p>}<Button type="submit" disabled={busy || !preferencesReady} className="h-14 w-full text-base font-bold">{busy ? "Salvando…" : "Salvar diária e empresa"}</Button></form></DialogContent>
+      </Dialog>
+      <Dialog open={finishOpen} onOpenChange={open => { if (!busy) setFinishOpen(open); }}>
+        <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-lg">
+          <DialogTitle>Finalizar o dia · {dayName}</DialogTitle>
+          <DialogDescription>Confira a data e os valores deste dia. Você pode ajustar a diária antes de confirmar; o fechamento ficará salvo neste aparelho.</DialogDescription>
+          <form onSubmit={finishDay} className="space-y-4">
+            <div className="rounded-lg border border-border bg-muted/30 p-4">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Data do fechamento</p>
+              <p className="mt-1 text-lg font-bold">{now ? new Date(now).toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long", year: "numeric" }) : "—"}</p>
+            </div>
+            <dl className="space-y-2 rounded-lg border border-border p-4 text-sm">
+              <div className="flex justify-between gap-3"><dt>Entregas 99Food</dt><dd className="font-semibold tabular-nums">{money(summary.food99Cents)}</dd></div>
+              <div className="flex justify-between gap-3"><dt>Entregas iFood</dt><dd className="font-semibold tabular-nums">{money(summary.ifoodCents)}</dd></div>
+              <div className="flex justify-between gap-3"><dt>Entregas da Casa</dt><dd className="font-semibold tabular-nums">{money(summary.houseCents)}</dd></div>
+              <div className="flex justify-between gap-3 border-t border-border pt-2"><dt>Entregas do dia</dt><dd className="font-semibold tabular-nums">{totals.count}</dd></div>
+            </dl>
+            <div><label htmlFor="finish-allowance" className="mb-2 block text-sm font-semibold">Diária deste dia (R$) · editável</label><input id="finish-allowance" type="text" inputMode="decimal" autoComplete="off" required value={allowanceValue} onChange={event => setAllowanceValue(event.target.value)} aria-invalid={Boolean(finishError)} aria-describedby={finishError ? "finish-error" : undefined} className="h-14 w-full rounded-md border border-input bg-background px-4 text-xl tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring" /></div>
+            <p className="flex items-center justify-between border-t border-border pt-3 text-base font-bold"><span>Total do dia</span><span className="tabular-nums">{money((parseBRL(allowanceValue) ?? 0) + summary.food99Cents + summary.ifoodCents + summary.houseCents)}</span></p>
+            {finishError && <p id="finish-error" role="alert" className="text-sm text-ifood-readable">{finishError}</p>}
+            <div className="grid grid-cols-2 gap-3"><Button type="button" variant="outline" className="h-12" disabled={busy} onClick={() => setFinishOpen(false)}>Voltar</Button><Button type="submit" className="h-12 font-bold" disabled={busy || todayClosed}>{busy ? "Finalizando…" : "Confirmar e finalizar"}</Button></div>
+          </form>
+        </DialogContent>
       </Dialog>
       <Dialog open={registerOpen} onOpenChange={open => { if (!busy) setRegisterOpen(open); }}>
         <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-lg">
