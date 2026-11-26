@@ -179,6 +179,33 @@ export function weeklySummary(records: Delivery[], allowances: Record<string, nu
 }
 
 // Every read/mutation prunes expired rows in the same committed transaction.
+export type BackupData = {
+  version: 1;
+  exportedAt: number;
+  deliveries: Delivery[];
+  allowances: { date: string; cents: number }[];
+  work: { id: string; value: unknown }[];
+  shifts: unknown[];
+};
+
+export async function exportBackup(): Promise<BackupData> {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(["deliveries", "allowances", "work", "shifts"], "readonly");
+    const requests = [
+      transaction.objectStore("deliveries").getAll(),
+      transaction.objectStore("allowances").getAll(),
+      transaction.objectStore("work").getAll(),
+      transaction.objectStore("shifts").getAll(),
+    ];
+    transaction.oncomplete = () => {
+      db.close();
+      resolve({ version: 1, exportedAt: Date.now(), deliveries: requests[0].result as Delivery[], allowances: requests[1].result, work: requests[2].result, shifts: requests[3].result });
+    };
+    transaction.onabort = () => { db.close(); reject(transaction.error ?? new Error("Não foi possível exportar o backup.")); };
+  });
+}
+
 export async function readDeliveries(change?: { add: Delivery } | { remove: string }): Promise<Delivery[]> {
   const db = await openDB();
   return new Promise((resolve, reject) => {

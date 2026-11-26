@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
-import { ArrowUpRight, Plus, Package, ShieldCheck, House, ShoppingBag, Utensils, Trash2, CalendarCheck, Clock3 } from "lucide-react";
+import { ArrowUpRight, Plus, Package, ShieldCheck, House, ShoppingBag, Utensils, Trash2, CalendarCheck, Clock3, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { dailyTotals, daySummary, localDateKey, money, parseBRL, readAllowance, readDeliveries, readWorkSetup, saveDailySetup, deleteSavedCompany, weeklySummary, type Delivery, type Platform } from "@/lib/deliveries";
+import { dailyTotals, daySummary, localDateKey, money, parseBRL, readAllowance, readDeliveries, readWorkSetup, saveDailySetup, deleteSavedCompany, weeklySummary, exportBackup, type Delivery, type Platform } from "@/lib/deliveries";
 import { PlatformHistory } from "@/components/PlatformHistory";
 import { readWork, type ClosedShift } from "@/lib/work";
 
@@ -135,6 +135,21 @@ function Index() {
     } catch (cause) { setFinishError(cause instanceof Error ? cause.message : "Não foi possível finalizar o dia. Tente novamente."); }
     finally { setBusy(false); }
   }
+  async function downloadBackup() {
+    try {
+      const backup = await exportBackup();
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `backup-entregas-${localDateKey(Date.now())}.json`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+      setNotice("Backup exportado. Guarde o arquivo em local seguro.");
+    } catch {
+      setError("Não foi possível exportar o backup. Tente novamente.");
+    }
+  }
   async function save(event: FormEvent) {
     event.preventDefault();
     const cents = parseBRL(value);
@@ -207,6 +222,7 @@ function Index() {
         <Button className="mt-4 h-14 w-full text-base font-bold active:scale-[0.98]" disabled={!ready || busy} onClick={() => { setPlatform(null); setValue(""); setFormError(""); setRegisterOpen(true); }}><Plus aria-hidden="true" />Registrar entrega</Button>
         <Button variant={todayClosed ? "outline" : "default"} className="mt-3 h-14 w-full text-base font-bold active:scale-[0.98]" disabled={!ready || busy || todayClosed} onClick={openFinishDay}><CalendarCheck aria-hidden="true" />{todayClosed ? "Dia finalizado" : "Finalizar o dia"}</Button>
         {todayClosed && <p className="mt-2 flex items-center justify-center gap-2 text-sm text-muted-foreground"><Clock3 aria-hidden="true" className="size-4" />Fechado em {now ? new Date(closedDays.find(shift => localDateKey(shift.endedAt) === localDateKey(now))?.endedAt ?? now).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "—"}</p>}
+        {todayClosed && <p className="mt-2 rounded-md border border-border bg-muted/30 p-3 text-center text-xs leading-relaxed text-muted-foreground">O fechamento é um retrato do momento. Se você registrar uma entrega depois, ela continuará no total e no histórico, mas não altera o fechamento já salvo; exporte um novo backup se precisar guardar a atualização.</p>}
         <p role="status" className="mt-2 text-sm text-muted-foreground">{notice}</p>
         {error && <p role="alert" className="mt-2 text-sm text-ifood-readable">{error}</p>}
       </section>
@@ -220,7 +236,7 @@ function Index() {
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 id="history-heading" className="text-lg font-bold">Histórico</h2><span className="text-xs text-muted-foreground">Últimos 10 dias · remoção automática</span></div>
         {!ready ? <p className="py-5 text-sm text-muted-foreground">Carregando registros…</p> : <div className="border-t border-border"><PlatformHistory platform="99Food" records={records} now={now ?? 0} todayCents={summary.food99Cents} onRemove={setRemoving} /><PlatformHistory platform="iFood" records={records} now={now ?? 0} todayCents={summary.ifoodCents} onRemove={setRemoving} /><PlatformHistory platform="Entregas da Casa" records={records} now={now ?? 0} todayCents={summary.houseCents} onRemove={setRemoving} /></div>}
       </section>
-      <footer className="mt-6 border-t border-border pt-4 text-center text-xs leading-relaxed text-muted-foreground"><p className="flex items-center justify-center gap-2"><ShieldCheck aria-hidden="true" className="size-4 shrink-0" />Dados salvos somente neste aparelho.</p><p className="mt-2">Pensado e Editado por Tonildo Alves</p></footer>
+      <footer className="mt-6 border-t border-border pt-4 text-center text-xs leading-relaxed text-muted-foreground"><p className="flex items-center justify-center gap-2"><ShieldCheck aria-hidden="true" className="size-4 shrink-0" />Dados salvos somente neste aparelho.</p><Button variant="outline" className="mt-3 h-11 w-full" disabled={!ready || busy} onClick={() => void downloadBackup()}><Download aria-hidden="true" className="size-4" />Exportar backup dos dados</Button><p className="mt-2">O arquivo inclui registros, diárias, configurações e fechamentos. Guarde-o fora deste aparelho.</p><p className="mt-2">Pensado e Editado por Tonildo Alves</p></footer>
       <Dialog open={allowanceOpen} onOpenChange={open => { if (!busy) setAllowanceOpen(open); }}>
         <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-lg"><DialogTitle>Minha diária e semana</DialogTitle><DialogDescription>Informe sua diária de hoje, a empresa e o dia em que começa seu ciclo semanal de 7 dias.</DialogDescription><form onSubmit={saveAllowance} className="space-y-4"><div><label htmlFor="allowance-value" className="mb-2 block text-sm font-semibold">Valor da diária (R$)</label><input id="allowance-value" type="text" inputMode="decimal" autoComplete="off" required value={allowanceValue} onChange={event => setAllowanceValue(event.target.value)} aria-invalid={Boolean(allowanceError)} aria-describedby={allowanceError ? "allowance-error" : undefined} className="h-14 w-full rounded-md border border-input bg-background px-4 text-xl tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring" /></div><div><label htmlFor="company-name" className="mb-2 block text-sm font-semibold">Empresa</label>{companies.length > 0 && !newCompany ? <div className="flex gap-2"><select id="company-name" value={company} onChange={event => setCompany(event.target.value)} className="h-12 min-w-0 flex-1 rounded-md border border-input bg-background px-4 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring"><option value="">Selecione uma empresa</option>{companies.map(name => <option key={name} value={name}>{name}</option>)}</select><Button type="button" variant="outline" className="h-12 shrink-0" aria-label="Excluir empresa selecionada" title="Excluir empresa selecionada" disabled={!company} onClick={async () => { if (!company || !window.confirm(`Excluir a empresa "${company}" da lista salva neste aparelho?`)) return; try { await deleteSavedCompany(company); setCompanies(current => current.filter(name => name !== company)); setCompany(""); setNotice("Empresa removida da lista deste aparelho."); } catch { setAllowanceError("Não foi possível excluir a empresa."); } }}><Trash2 className="size-4" /></Button></div> : <input id="company-name" type="text" maxLength={80} required placeholder="Ex.: Minha empresa" value={company} onChange={event => setCompany(event.target.value)} className="h-12 w-full rounded-md border border-input bg-background px-4 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring" />}{companies.length > 0 && <Button type="button" variant="link" className="mt-1 h-auto px-0" onClick={() => { setNewCompany(value => !value); setCompany(""); }}>{newCompany ? "Escolher empresa já cadastrada" : "Cadastrar outra empresa"}</Button>}</div><div><label htmlFor="week-start" className="mb-2 block text-sm font-semibold">Minha semana começa na</label><select id="week-start" value={weekStartsOn} onChange={event => setWeekStartsOn(event.target.value)} className="h-12 w-full rounded-md border border-input bg-background px-4 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring">{["Domingo","Segunda-feira","Terça-feira","Quarta-feira","Quinta-feira","Sexta-feira","Sábado"].map((day,index) => <option key={day} value={index}>{day}</option>)}</select><p className="mt-1 text-xs text-muted-foreground">O período semanal terá 7 dias, terminando na véspera do próximo início.</p></div>{allowanceError && <p id="allowance-error" role="alert" className="text-sm text-ifood-readable">{allowanceError}</p>}<Button type="submit" disabled={busy || !preferencesReady} className="h-14 w-full text-base font-bold">{busy ? "Salvando…" : "Salvar diária e empresa"}</Button></form></DialogContent>
       </Dialog>
