@@ -44,6 +44,8 @@ export function shiftSnapshot(active: ActiveShift, endedAt: number, records: Del
   return { ...active, endedAt, ...summarize(records.filter(record => record.createdAt >= active.startedAt && record.createdAt < endedAt), daily), allowanceDates: Object.keys(daily) };
 }
 
+function localDayStart(now: number) { const d = new Date(now); d.setHours(0, 0, 0, 0); return d.getTime(); }
+
 // Date-only allowances remain while any portion of that local day is inside retention.
 function expiredDate(date: string, now: number) {
   const [year, month, day] = date.split("-").map(Number);
@@ -86,8 +88,9 @@ export async function readWork(change?: { config: WorkConfig; date: string } | {
         }
         if (change && "start" in change) {
           if (active) throw new Error("Já existe um turno ativo. Encerre-o antes de iniciar outro.");
-          if (!config) throw new Error("Configure sua empresa e turno primeiro.");
-          active = { id: crypto.randomUUID(), startedAt: now, config: { ...config } };
+          // Daily closing must not require a saved company/shift; fall back to a neutral config.
+          const used = config ?? { company: "Trabalho diário", shift: "Integral", dailyCents: allowances[localDateKey(now)] ?? 0, weekStartsOn: 1 };
+          active = { id: crypto.randomUUID(), startedAt: localDayStart(now), config: { ...used } };
           work.put({ id: "active", value: active });
         }
         if (change && "end" in change) {

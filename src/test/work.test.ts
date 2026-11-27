@@ -92,3 +92,25 @@ describe("local work rules", () => {
     expect((await readWork()).shifts).toHaveLength(0);
   });
 });
+it("closes the day without a saved company or shift: 99Food + iFood + Da Casa + diária, once", async () => {
+  await new Promise<void>((resolve, reject) => {
+    const request = indexedDB.open("confirmacao-entregas");
+    request.onsuccess = () => { request.result.close(); resolve(); };
+    request.onerror = () => reject(request.error);
+  });
+  const { openDB } = await import("@/lib/deliveries");
+  const db = await openDB();
+  await new Promise<void>(resolve => {
+    const tx = db.transaction(["deliveries", "allowances"], "readwrite");
+    tx.objectStore("deliveries").put({ id: "a", platform: "99Food", cents: 1400, createdAt: now - 7200000 });
+    tx.objectStore("deliveries").put({ id: "b", platform: "iFood", cents: 6100, createdAt: now - 3600000 });
+    tx.objectStore("deliveries").put({ id: "c", platform: "Entregas da Casa", cents: 600, createdAt: now - 60000 });
+    tx.objectStore("allowances").put({ date: localDateKey(now), cents: 6000 });
+    tx.oncomplete = () => { db.close(); resolve(); };
+  });
+  const started = await readWork({ start: true });
+  const closed = await readWork({ end: started.active?.id ?? "" });
+  expect(closed.shifts).toHaveLength(1);
+  expect(closed.shifts[0]?.totalCents).toBe(14100);
+  expect((await readDeliveries())).toHaveLength(3);
+});
