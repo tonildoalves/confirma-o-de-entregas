@@ -175,20 +175,20 @@ function Index() {
     <main className="mx-auto min-h-dvh w-full max-w-xl bg-background px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(2rem,env(safe-area-inset-top))] text-foreground sm:px-7">
       <header className="mb-8 flex items-center gap-4 border-b border-border pb-6">
         <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-food99 text-food99-foreground"><Package aria-hidden="true" className="size-7" /></span>
-        <h1 className="max-w-sm text-[1.7rem] font-extrabold leading-[1.08] tracking-tight sm:text-3xl">Confirmação de Entregas</h1>
+        <h1 className="max-w-sm text-[1.7rem] font-extrabold leading-[1.08] tracking-tight sm:text-3xl">Registre suas entregas e acompanhe seus ganhos</h1>
       </header>
       <section aria-labelledby="official-heading" className="mb-8 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
-        <h2 id="official-heading" className="text-lg font-bold">Confirmação oficial</h2>
-        <p className="mb-4 mt-1 text-sm leading-relaxed text-muted-foreground">Confira o número do pedido e siga as instruções da plataforma</p>
+        <h2 id="official-heading" className="text-lg font-bold">Confirme o pedido na plataforma</h2>
+        <p className="mb-4 mt-1 text-sm leading-relaxed text-muted-foreground">Abra a página da plataforma para informar o número do pedido e concluir a confirmação.</p>
         <nav aria-label="Confirmação oficial de entrega" className="flex flex-col gap-3">
-          {links.map(l => <Button asChild key={l.name} className={`delivery-btn ${l.cls}`}><a href={l.href} target="_blank" rel="noopener noreferrer" aria-label={`${l.name}: abrir confirmação oficial de entrega em nova aba`}><span aria-hidden="true" className="delivery-badge">{l.emoji}</span><span className="flex min-w-0 flex-1 flex-col"><span className="text-xl leading-tight">{l.name}</span><span className="text-sm font-semibold">Abrir confirmação oficial de entrega</span></span><ArrowUpRight aria-hidden="true" className="size-5 shrink-0" /></a></Button>)}
+          {links.map(l => <Button asChild key={l.name} className={`delivery-btn ${l.cls}`}><a href={l.href} target="_blank" rel="noopener noreferrer" aria-label={`${l.name}: abrir confirmação oficial de entrega em nova aba`}><span aria-hidden="true" className="delivery-badge">{l.emoji}</span><span className="flex min-w-0 flex-1 flex-col"><span className="text-xl leading-tight">{l.name}</span><span className="text-sm font-semibold">Confirmar pedido no {l.name}</span></span><ArrowUpRight aria-hidden="true" className="size-5 shrink-0" /></a></Button>)}
         </nav>
-        <p className="mt-3 text-xs text-muted-foreground">As páginas oficiais abrem em nova aba e precisam de internet.</p>
+        <p className="mt-3 text-xs text-muted-foreground">A confirmação abre no site oficial em uma nova aba e requer internet.</p>
       </section>
       <section aria-labelledby="today-heading" className="mb-8">
-        <div className="mb-4 flex items-center justify-between gap-3"><h2 id="today-heading" className="text-xl font-bold tracking-tight">Seu dia</h2><span className="text-sm text-muted-foreground">{now ? new Date(now).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }) : "Hoje"}</span></div>
+        <div className="mb-4 flex items-center justify-between gap-3"><h2 id="today-heading" className="text-xl font-bold tracking-tight">Ganhos e entregas de hoje</h2><span className="text-sm text-muted-foreground">{now ? new Date(now).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }) : "Hoje"}</span></div>
         <div className="border-y border-border py-4" aria-live="polite" aria-busy={!ready}>
-          <p className="text-sm font-semibold text-muted-foreground">TOTAL DO DIA</p>
+          <p className="text-sm font-semibold text-muted-foreground">GANHOS DE HOJE</p>
           <p className="mt-1 break-words text-4xl font-extrabold tabular-nums" data-testid="daily-money">{ready ? money(summary.totalCents) : "—"}</p>
           <dl className="mt-4 space-y-2 text-sm">
             <div className="flex items-center justify-between gap-3"><dt>Minha diária</dt><dd className="tabular-nums" data-testid="allowance-money">{ready ? money(summary.allowanceCents) : "—"}</dd></div>
@@ -196,7 +196,7 @@ function Index() {
             <div className="flex items-center justify-between gap-3"><dt className="text-ifood-readable">+ Total iFood</dt><dd className="tabular-nums">{ready ? money(summary.ifoodCents) : "—"}</dd></div>
             <div className="flex items-center justify-between gap-3"><dt className="text-house">+ Entregas da Casa</dt><dd className="shrink-0 tabular-nums">{ready ? money(summary.houseCents) : "—"}</dd></div>
           </dl>
-          <Button variant="outline" className="mt-3 h-11 w-full" disabled={!ready || busy} onClick={() => { const date = localDateKey(Date.now()); setAllowanceDate(date); setAllowanceValue(((allowances[date] ?? 0) / 100).toFixed(2).replace(".", ",")); setAllowanceError(""); setNewCompany(false); setAllowanceOpen(true); }}>Editar Minha diária (R$)</Button>
+          <Button variant="outline" className="mt-3 h-11 w-full" disabled={!ready || busy} onClick={() => { const date = localDateKey(Date.now()); setAllowanceDate(date); setAllowanceValue(((allowances[date] ?? 0) / 100).toFixed(2).replace(".", ",")); setAllowanceError(""); setNewCompany(false); setAllowanceOpen(true); }}>Informar ou editar diária (R$)</Button>
           <div className="mt-5" role="group" aria-labelledby="counters-heading">
             <h3 id="counters-heading" className="mb-3 text-sm font-semibold text-muted-foreground">Contadores de entregas</h3>
             <div className="grid grid-cols-3 items-stretch gap-2 sm:gap-3">
@@ -219,7 +219,7 @@ function Index() {
             <p className="mt-3 flex items-center justify-center gap-2 text-sm text-muted-foreground">Total de entregas <span className="font-bold tabular-nums text-foreground" data-testid="total-count">{ready ? totals.count : "—"}</span></p>
           </div>
         </div>
-        <Button className="mt-4 h-14 w-full text-base font-bold active:scale-[0.98]" disabled={!ready || busy} onClick={() => { setPlatform(null); setValue(""); setFormError(""); setRegisterOpen(true); }}><Plus aria-hidden="true" />Registrar entrega</Button>
+        <Button className="mt-4 h-14 w-full text-base font-bold active:scale-[0.98]" disabled={!ready || busy} onClick={() => { setPlatform(null); setValue(""); setFormError(""); setRegisterOpen(true); }}><Plus aria-hidden="true" />Adicionar entrega de hoje</Button>
         <Button variant={todayClosed ? "outline" : "default"} className="mt-3 h-14 w-full text-base font-bold active:scale-[0.98]" disabled={!ready || busy || todayClosed} onClick={openFinishDay}><CalendarCheck aria-hidden="true" />{todayClosed ? "Dia finalizado" : "Finalizar o dia"}</Button>
         {todayClosed && <p className="mt-2 flex items-center justify-center gap-2 text-sm text-muted-foreground"><Clock3 aria-hidden="true" className="size-4" />Fechado em {now ? new Date(closedDays.find(shift => localDateKey(shift.endedAt) === localDateKey(now))?.endedAt ?? now).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "—"}</p>}
         {todayClosed && <p className="mt-2 rounded-md border border-border bg-muted/30 p-3 text-center text-xs leading-relaxed text-muted-foreground">O fechamento é um retrato do momento. Se você registrar uma entrega depois, ela continuará no total e no histórico, mas não altera o fechamento já salvo; exporte um novo backup se precisar guardar a atualização.</p>}
@@ -227,7 +227,7 @@ function Index() {
         {error && <p role="alert" className="mt-2 text-sm text-ifood-readable">{error}</p>}
       </section>
       <section aria-labelledby="weekly-heading" className="mb-7 rounded-xl border border-border p-4">
-        <div className="mb-3 flex flex-wrap items-start justify-between gap-2"><div><h2 id="weekly-heading" className="text-lg font-bold">Resumo da semana</h2><p className="mt-1 text-xs text-muted-foreground">{company.trim() ? `${company} · ` : ""}{weekLabel}</p></div><span className="text-xs text-muted-foreground">7 dias</span></div>
+        <div className="mb-3 flex flex-wrap items-start justify-between gap-2"><div><h2 id="weekly-heading" className="text-lg font-bold">Ganhos e diárias da semana</h2><p className="mt-1 text-xs text-muted-foreground">{company.trim() ? `${company} · ` : ""}{weekLabel}</p></div><span className="text-xs text-muted-foreground">7 dias</span></div>
         <p className="text-xs font-semibold text-muted-foreground">TOTAL ACUMULADO</p><p className="mt-1 text-3xl font-extrabold tabular-nums" data-testid="weekly-total">{ready ? money(weekly.totalCents) : "—"}</p>
         <dl className="mt-3 space-y-2 text-sm"><div className="flex justify-between gap-3"><dt>Diárias registradas</dt><dd className="tabular-nums">{ready ? money(weekly.allowanceCents) : "—"}</dd></div><div className="flex justify-between gap-3"><dt className="text-food99">99Food</dt><dd className="tabular-nums">{ready ? money(weekly.food99Cents) : "—"}</dd></div><div className="flex justify-between gap-3"><dt className="text-ifood-readable">iFood</dt><dd className="tabular-nums">{ready ? money(weekly.ifoodCents) : "—"}</dd></div><div className="flex justify-between gap-3"><dt className="text-house">Entregas da Casa</dt><dd className="tabular-nums">{ready ? money(weekly.houseCents) : "—"}</dd></div></dl>
         <p className="mt-3 text-xs text-muted-foreground">A diária entra somente nas datas em que foi cadastrada.</p>
