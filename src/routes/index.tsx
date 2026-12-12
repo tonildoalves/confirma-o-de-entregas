@@ -10,10 +10,10 @@ import { readWork, type ClosedShift } from "@/lib/work";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Confirmação de Entregas" },
-      { name: "description", content: "Controle suas entregas e valores do dia neste aparelho, com atalhos oficiais para 99Food e iFood." },
-      { property: "og:title", content: "Confirmação de Entregas" },
-      { property: "og:description", content: "Controle local de entregas, valores do dia e atalhos oficiais 99Food e iFood." },
+      { title: "Controle de entregas e ganhos do dia" },
+      { name: "description", content: "Registre entregas da 99Food, iFood e da casa, acompanhe os valores do dia e acesse a confirmação oficial dos pedidos." },
+      { property: "og:title", content: "Controle de entregas e ganhos do dia" },
+      { property: "og:description", content: "Registre entregas e diárias, acompanhe seus totais e confirme pedidos nos sites oficiais da 99Food e do iFood." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -175,18 +175,18 @@ function Index() {
     <main className="mx-auto min-h-dvh w-full max-w-2xl bg-background px-4 pb-[max(3rem,env(safe-area-inset-bottom))] pt-[max(2rem,env(safe-area-inset-top))] text-foreground sm:px-8">
       <header className="mb-8 flex items-center gap-4 border-b border-border pb-7 sm:mb-10 sm:pb-8">
         <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-food99 text-food99-foreground shadow-lg shadow-food99/10"><Package aria-hidden="true" className="size-7" /></span>
-        <h1 className="max-w-sm text-[1.8rem] font-extrabold leading-[1.06] tracking-tight sm:text-4xl">Registre suas entregas e acompanhe seus ganhos</h1>
+        <h1 className="max-w-sm text-[1.8rem] font-extrabold leading-[1.06] tracking-tight sm:text-4xl">Tenha suas entregas e ganhos do dia em um só lugar</h1>
       </header>
       <section aria-labelledby="official-heading" className="mb-10 rounded-2xl border border-border bg-card p-5 shadow-lg shadow-black/10 sm:p-7">
-        <h2 id="official-heading" className="text-lg font-bold">Confirme o pedido na plataforma</h2>
-        <p className="mb-4 mt-1 text-sm leading-relaxed text-muted-foreground">Abra a página da plataforma para informar o número do pedido e concluir a confirmação.</p>
+        <h2 id="official-heading" className="text-lg font-bold">Confirme pedidos nos canais oficiais</h2>
+        <p className="mb-4 mt-1 text-sm leading-relaxed text-muted-foreground">Escolha a plataforma e informe o número do pedido no site oficial para concluir a confirmação.</p>
         <nav aria-label="Confirmação oficial de entrega" className="flex flex-col gap-3">
           {links.map(l => <Button asChild key={l.name} className={`delivery-btn ${l.cls}`}><a href={l.href} target="_blank" rel="noopener noreferrer" aria-label={`${l.name}: abrir confirmação oficial de entrega em nova aba`}><span aria-hidden="true" className="delivery-badge">{l.emoji}</span><span className="flex min-w-0 flex-1 flex-col"><span className="text-xl leading-tight">{l.name}</span><span className="text-sm font-semibold">Confirmar pedido no {l.name}</span></span><ArrowUpRight aria-hidden="true" className="size-5 shrink-0" /></a></Button>)}
         </nav>
         <p className="mt-3 text-xs text-muted-foreground">A confirmação abre no site oficial em uma nova aba e requer internet.</p>
       </section>
       <section aria-labelledby="today-heading" className="mb-8">
-        <div className="mb-4 flex items-center justify-between gap-3"><h2 id="today-heading" className="text-xl font-bold tracking-tight">Ganhos e entregas de hoje</h2><span className="text-sm text-muted-foreground">{now ? new Date(now).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }) : "Hoje"}</span></div>
+        <div className="mb-4 flex items-center justify-between gap-3"><h2 id="today-heading" className="text-xl font-bold tracking-tight">Acompanhe o total e as entregas de hoje</h2><span className="text-sm text-muted-foreground">{now ? new Date(now).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }) : "Hoje"}</span></div>
         <div className="rounded-2xl border border-border bg-card p-5 sm:p-6" aria-live="polite" aria-busy={!ready}>
           <p className="text-xs font-bold tracking-wide text-muted-foreground">GANHOS DE HOJE</p>
           <p className="mt-2 break-words text-5xl font-extrabold leading-none tracking-tight tabular-nums sm:text-6xl" data-testid="daily-money">{ready ? money(summary.totalCents) : "—"}</p>
@@ -219,26 +219,26 @@ function Index() {
             <p className="mt-3 flex items-center justify-center gap-2 text-sm text-muted-foreground">Total de entregas <span className="font-bold tabular-nums text-foreground" data-testid="total-count">{ready ? totals.count : "—"}</span></p>
           </div>
         </div>
-        <Button className="mt-4 h-14 w-full text-base font-bold active:scale-[0.98]" disabled={!ready || busy} onClick={() => { setPlatform(null); setValue(""); setFormError(""); setRegisterOpen(true); }}><Plus aria-hidden="true" />Adicionar entrega de hoje</Button>
+        <Button className="mt-4 h-14 w-full text-base font-bold active:scale-[0.98]" disabled={!ready || busy} onClick={() => { setPlatform(null); setValue(""); setFormError(""); setRegisterOpen(true); }}><Plus aria-hidden="true" />Registrar uma entrega</Button>
         <p role="status" className="mt-2 text-sm text-muted-foreground">{notice}</p>
         {error && <p role="alert" className="mt-2 text-sm text-ifood-readable">{error}</p>}
       </section>
       <section aria-labelledby="weekly-heading" className="mb-7 rounded-2xl border border-border bg-card/50 p-5 sm:p-6">
-        <div className="mb-3 flex flex-wrap items-start justify-between gap-2"><div><h2 id="weekly-heading" className="text-lg font-bold">Ganhos e diárias da semana</h2><p className="mt-1 text-xs text-muted-foreground">{company.trim() ? `${company} · ` : ""}{weekLabel}</p></div><span className="text-xs text-muted-foreground">7 dias</span></div>
-        <p className="text-xs font-semibold text-muted-foreground">TOTAL ACUMULADO</p><p className="mt-1 text-3xl font-extrabold tabular-nums" data-testid="weekly-total">{ready ? money(weekly.totalCents) : "—"}</p>
+        <div className="mb-3 flex flex-wrap items-start justify-between gap-2"><div><h2 id="weekly-heading" className="text-lg font-bold">Resumo dos ganhos da semana</h2><p className="mt-1 text-xs text-muted-foreground">{company.trim() ? `${company} · ` : ""}{weekLabel}</p></div><span className="text-xs text-muted-foreground">7 dias</span></div>
+        <p className="text-xs font-semibold text-muted-foreground">TOTAL DA SEMANA</p><p className="mt-1 text-3xl font-extrabold tabular-nums" data-testid="weekly-total">{ready ? money(weekly.totalCents) : "—"}</p>
         <dl className="mt-3 space-y-2 text-sm"><div className="flex justify-between gap-3"><dt>Diárias registradas</dt><dd className="tabular-nums">{ready ? money(weekly.allowanceCents) : "—"}</dd></div><div className="flex justify-between gap-3"><dt className="text-food99">99Food</dt><dd className="tabular-nums">{ready ? money(weekly.food99Cents) : "—"}</dd></div><div className="flex justify-between gap-3"><dt className="text-ifood-readable">iFood</dt><dd className="tabular-nums">{ready ? money(weekly.ifoodCents) : "—"}</dd></div><div className="flex justify-between gap-3"><dt className="text-house">Entregas da Casa</dt><dd className="tabular-nums">{ready ? money(weekly.houseCents) : "—"}</dd></div></dl>
         <p className="mt-3 text-xs text-muted-foreground">A diária entra somente nas datas em que foi cadastrada.</p>
       </section>
       <section aria-label="Fechamento do dia" className="mb-8 rounded-2xl border border-border bg-muted/20 p-5 sm:p-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div><h2 className="font-bold">Fechamento do dia</h2><p className="mt-1 text-sm text-muted-foreground">Registre o resumo de hoje quando terminar seu expediente.</p></div>
+          <div><h2 className="font-bold">Fechamento do dia</h2><p className="mt-1 text-sm text-muted-foreground">Ao encerrar o expediente, confira os valores e salve o fechamento de hoje.</p></div>
           <Button variant={todayClosed ? "outline" : "default"} className="h-12 w-full shrink-0 text-base font-bold active:scale-[0.98] sm:w-auto sm:min-w-52" disabled={!ready || busy || todayClosed} onClick={openFinishDay}><CalendarCheck aria-hidden="true" />{todayClosed ? "Dia finalizado" : "Finalizar o dia"}</Button>
         </div>
         {todayClosed && <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground"><Clock3 aria-hidden="true" className="size-4" />Fechado em {now ? new Date(closedDays.find(shift => localDateKey(shift.endedAt) === localDateKey(now))?.endedAt ?? now).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "—"}</p>}
         {todayClosed && <p className="mt-3 rounded-md border border-border bg-background p-3 text-center text-xs leading-relaxed text-muted-foreground">O fechamento é um retrato do momento. Se você registrar uma entrega depois, ela continuará no total e no histórico, mas não altera o fechamento já salvo; exporte um novo backup se precisar guardar a atualização.</p>}
       </section>
       <section aria-labelledby="history-heading" className="mt-8">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 id="history-heading" className="text-lg font-bold">Histórico</h2><span className="text-xs text-muted-foreground">Últimos 10 dias · remoção automática</span></div>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 id="history-heading" className="text-lg font-bold">Histórico</h2><span className="text-xs text-muted-foreground">Registros dos últimos 10 dias</span></div>
         {!ready ? <p className="py-5 text-sm text-muted-foreground">Carregando registros…</p> : <div className="border-t border-border"><PlatformHistory platform="99Food" records={records} now={now ?? 0} todayCents={summary.food99Cents} onRemove={setRemoving} /><PlatformHistory platform="iFood" records={records} now={now ?? 0} todayCents={summary.ifoodCents} onRemove={setRemoving} /><PlatformHistory platform="Entregas da Casa" records={records} now={now ?? 0} todayCents={summary.houseCents} onRemove={setRemoving} /></div>}
       </section>
       <footer className="mt-6 border-t border-border pt-4 text-center text-xs leading-relaxed text-muted-foreground"><p className="flex items-center justify-center gap-2"><ShieldCheck aria-hidden="true" className="size-4 shrink-0" />Dados salvos somente neste aparelho.</p><Button variant="outline" className="mt-3 h-11 w-full" disabled={!ready || busy} onClick={() => void downloadBackup()}><Download aria-hidden="true" className="size-4" />Exportar backup dos dados</Button><p className="mt-2">O arquivo inclui registros, diárias, configurações e fechamentos. Guarde-o fora deste aparelho.</p><p className="mt-2">Pensado e Editado por Tonildo Alves</p></footer>
