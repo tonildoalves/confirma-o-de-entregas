@@ -220,9 +220,6 @@ function Index() {
           </div>
         </div>
         <Button className="mt-4 h-14 w-full text-base font-bold active:scale-[0.98]" disabled={!ready || busy} onClick={() => { setPlatform(null); setValue(""); setFormError(""); setRegisterOpen(true); }}><Plus aria-hidden="true" />Adicionar entrega de hoje</Button>
-        <Button variant={todayClosed ? "outline" : "default"} className="mt-3 mb-4 h-14 w-full text-base font-bold active:scale-[0.98]" disabled={!ready || busy || todayClosed} onClick={openFinishDay}><CalendarCheck aria-hidden="true" />{todayClosed ? "Dia finalizado" : "Finalizar o dia"}</Button>
-        {todayClosed && <p className="mt-2 flex items-center justify-center gap-2 text-sm text-muted-foreground"><Clock3 aria-hidden="true" className="size-4" />Fechado em {now ? new Date(closedDays.find(shift => localDateKey(shift.endedAt) === localDateKey(now))?.endedAt ?? now).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "—"}</p>}
-        {todayClosed && <p className="mt-2 rounded-md border border-border bg-muted/30 p-3 text-center text-xs leading-relaxed text-muted-foreground">O fechamento é um retrato do momento. Se você registrar uma entrega depois, ela continuará no total e no histórico, mas não altera o fechamento já salvo; exporte um novo backup se precisar guardar a atualização.</p>}
         <p role="status" className="mt-2 text-sm text-muted-foreground">{notice}</p>
         {error && <p role="alert" className="mt-2 text-sm text-ifood-readable">{error}</p>}
       </section>
@@ -231,6 +228,14 @@ function Index() {
         <p className="text-xs font-semibold text-muted-foreground">TOTAL ACUMULADO</p><p className="mt-1 text-3xl font-extrabold tabular-nums" data-testid="weekly-total">{ready ? money(weekly.totalCents) : "—"}</p>
         <dl className="mt-3 space-y-2 text-sm"><div className="flex justify-between gap-3"><dt>Diárias registradas</dt><dd className="tabular-nums">{ready ? money(weekly.allowanceCents) : "—"}</dd></div><div className="flex justify-between gap-3"><dt className="text-food99">99Food</dt><dd className="tabular-nums">{ready ? money(weekly.food99Cents) : "—"}</dd></div><div className="flex justify-between gap-3"><dt className="text-ifood-readable">iFood</dt><dd className="tabular-nums">{ready ? money(weekly.ifoodCents) : "—"}</dd></div><div className="flex justify-between gap-3"><dt className="text-house">Entregas da Casa</dt><dd className="tabular-nums">{ready ? money(weekly.houseCents) : "—"}</dd></div></dl>
         <p className="mt-3 text-xs text-muted-foreground">A diária entra somente nas datas em que foi cadastrada.</p>
+      </section>
+      <section aria-label="Fechamento do dia" className="mb-7 rounded-xl border border-border bg-muted/20 p-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div><h2 className="font-bold">Fechamento do dia</h2><p className="mt-1 text-sm text-muted-foreground">Registre o resumo de hoje quando terminar seu expediente.</p></div>
+          <Button variant={todayClosed ? "outline" : "default"} className="h-12 w-full shrink-0 text-base font-bold active:scale-[0.98] sm:w-auto sm:min-w-52" disabled={!ready || busy || todayClosed} onClick={openFinishDay}><CalendarCheck aria-hidden="true" />{todayClosed ? "Dia finalizado" : "Finalizar o dia"}</Button>
+        </div>
+        {todayClosed && <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground"><Clock3 aria-hidden="true" className="size-4" />Fechado em {now ? new Date(closedDays.find(shift => localDateKey(shift.endedAt) === localDateKey(now))?.endedAt ?? now).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "—"}</p>}
+        {todayClosed && <p className="mt-3 rounded-md border border-border bg-background p-3 text-center text-xs leading-relaxed text-muted-foreground">O fechamento é um retrato do momento. Se você registrar uma entrega depois, ela continuará no total e no histórico, mas não altera o fechamento já salvo; exporte um novo backup se precisar guardar a atualização.</p>}
       </section>
       <section aria-labelledby="history-heading" className="mt-7">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 id="history-heading" className="text-lg font-bold">Histórico</h2><span className="text-xs text-muted-foreground">Últimos 10 dias · remoção automática</span></div>
