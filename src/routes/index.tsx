@@ -172,12 +172,12 @@ function Index() {
   }
 
   return (
-    <main className="mx-auto min-h-dvh w-full max-w-lg bg-background px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))] text-foreground sm:px-6">
-      <header className="mb-7 flex items-center gap-3">
-        <Package aria-hidden="true" className="size-9 shrink-0 text-food99" />
-        <h1 className="text-2xl font-extrabold leading-tight">Confirmação de Entregas</h1>
+    <main className="mx-auto min-h-dvh w-full max-w-xl bg-background px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(2rem,env(safe-area-inset-top))] text-foreground sm:px-7">
+      <header className="mb-8 flex items-center gap-4 border-b border-border pb-6">
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-food99 text-food99-foreground"><Package aria-hidden="true" className="size-7" /></span>
+        <h1 className="max-w-sm text-[1.7rem] font-extrabold leading-[1.08] tracking-tight sm:text-3xl">Confirmação de Entregas</h1>
       </header>
-      <section aria-labelledby="official-heading" className="mb-7 rounded-xl border border-border bg-card/40 p-4">
+      <section aria-labelledby="official-heading" className="mb-8 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
         <h2 id="official-heading" className="text-lg font-bold">Confirmação oficial</h2>
         <p className="mb-4 mt-1 text-sm leading-relaxed text-muted-foreground">Confira o número do pedido e siga as instruções da plataforma</p>
         <nav aria-label="Confirmação oficial de entrega" className="flex flex-col gap-3">
@@ -185,8 +185,8 @@ function Index() {
         </nav>
         <p className="mt-3 text-xs text-muted-foreground">As páginas oficiais abrem em nova aba e precisam de internet.</p>
       </section>
-      <section aria-labelledby="today-heading" className="mb-7">
-        <div className="mb-3 flex items-center justify-between gap-3"><h2 id="today-heading" className="text-lg font-bold">Seu dia</h2><span className="text-sm text-muted-foreground">{now ? new Date(now).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }) : "Hoje"}</span></div>
+      <section aria-labelledby="today-heading" className="mb-8">
+        <div className="mb-4 flex items-center justify-between gap-3"><h2 id="today-heading" className="text-xl font-bold tracking-tight">Seu dia</h2><span className="text-sm text-muted-foreground">{now ? new Date(now).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }) : "Hoje"}</span></div>
         <div className="border-y border-border py-4" aria-live="polite" aria-busy={!ready}>
           <p className="text-sm font-semibold text-muted-foreground">TOTAL DO DIA</p>
           <p className="mt-1 break-words text-4xl font-extrabold tabular-nums" data-testid="daily-money">{ready ? money(summary.totalCents) : "—"}</p>
