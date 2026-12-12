@@ -220,7 +220,7 @@ function Index() {
           </div>
         </div>
         <Button className="mt-4 h-14 w-full text-base font-bold active:scale-[0.98]" disabled={!ready || busy} onClick={() => { setPlatform(null); setValue(""); setFormError(""); setRegisterOpen(true); }}><Plus aria-hidden="true" />Adicionar entrega de hoje</Button>
-        <Button variant={todayClosed ? "outline" : "default"} className="mt-3 h-14 w-full text-base font-bold active:scale-[0.98]" disabled={!ready || busy || todayClosed} onClick={openFinishDay}><CalendarCheck aria-hidden="true" />{todayClosed ? "Dia finalizado" : "Finalizar o dia"}</Button>
+        <Button variant={todayClosed ? "outline" : "default"} className="mt-3 mb-4 h-14 w-full text-base font-bold active:scale-[0.98]" disabled={!ready || busy || todayClosed} onClick={openFinishDay}><CalendarCheck aria-hidden="true" />{todayClosed ? "Dia finalizado" : "Finalizar o dia"}</Button>
         {todayClosed && <p className="mt-2 flex items-center justify-center gap-2 text-sm text-muted-foreground"><Clock3 aria-hidden="true" className="size-4" />Fechado em {now ? new Date(closedDays.find(shift => localDateKey(shift.endedAt) === localDateKey(now))?.endedAt ?? now).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "—"}</p>}
         {todayClosed && <p className="mt-2 rounded-md border border-border bg-muted/30 p-3 text-center text-xs leading-relaxed text-muted-foreground">O fechamento é um retrato do momento. Se você registrar uma entrega depois, ela continuará no total e no histórico, mas não altera o fechamento já salvo; exporte um novo backup se precisar guardar a atualização.</p>}
         <p role="status" className="mt-2 text-sm text-muted-foreground">{notice}</p>
