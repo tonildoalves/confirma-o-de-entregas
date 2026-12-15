@@ -172,13 +172,13 @@ function Index() {
   }
 
   return (
-    <main className="mx-auto min-h-dvh w-full max-w-2xl bg-background px-4 pb-[max(3rem,env(safe-area-inset-bottom))] pt-[max(2rem,env(safe-area-inset-top))] text-foreground sm:px-8">
-      <header className="mb-8 flex items-center gap-4 border-b border-border pb-7 sm:mb-10 sm:pb-8">
-        <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-food99 text-food99-foreground shadow-lg shadow-food99/10"><Package aria-hidden="true" className="size-7" /></span>
-        <h1 className="max-w-sm text-[1.8rem] font-extrabold leading-[1.06] tracking-tight sm:text-4xl">Tenha suas entregas e ganhos do dia em um só lugar</h1>
+    <main className="mx-auto min-h-dvh w-full max-w-2xl bg-background px-4 pb-[max(3rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))] text-foreground sm:px-8 sm:pt-10">
+      <header className="mb-7 flex items-center gap-4 border-b border-border pb-6 sm:mb-9 sm:pb-8">
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-food99 text-food99-foreground shadow-md shadow-food99/10 sm:size-14"><Package aria-hidden="true" className="size-6 sm:size-7" /></span>
+        <h1 className="max-w-sm text-[1.65rem] font-extrabold leading-[1.08] tracking-tight sm:text-4xl">Tenha suas entregas e ganhos do dia em um só lugar</h1>
       </header>
-      <section aria-labelledby="official-heading" className="mb-10 rounded-2xl border border-border bg-card p-5 shadow-lg shadow-black/10 sm:p-7">
-        <h2 id="official-heading" className="text-lg font-bold">Confirme pedidos nos canais oficiais</h2>
+      <section aria-labelledby="official-heading" className="mb-9 rounded-xl border border-border bg-card p-5 shadow-lg shadow-black/10 sm:p-7">
+        <h2 id="official-heading" className="text-xl font-bold tracking-tight">Confirme pedidos nos canais oficiais</h2>
         <p className="mb-4 mt-1 text-sm leading-relaxed text-muted-foreground">Escolha a plataforma e informe o número do pedido no site oficial para concluir a confirmação.</p>
         <nav aria-label="Confirmação oficial de entrega" className="flex flex-col gap-3">
           {links.map(l => <Button asChild key={l.name} className={`delivery-btn ${l.cls}`}><a href={l.href} target="_blank" rel="noopener noreferrer" aria-label={`${l.name}: abrir confirmação oficial de entrega em nova aba`}><span aria-hidden="true" className="delivery-badge">{l.emoji}</span><span className="flex min-w-0 flex-1 flex-col"><span className="text-xl leading-tight">{l.name}</span><span className="text-sm font-semibold">Confirmar pedido no {l.name}</span></span><ArrowUpRight aria-hidden="true" className="size-5 shrink-0" /></a></Button>)}
@@ -187,8 +187,8 @@ function Index() {
       </section>
       <section aria-labelledby="today-heading" className="mb-8">
         <div className="mb-4 flex items-center justify-between gap-3"><h2 id="today-heading" className="text-xl font-bold tracking-tight">Acompanhe o total e as entregas de hoje</h2><span className="text-sm text-muted-foreground">{now ? new Date(now).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }) : "Hoje"}</span></div>
-        <div className="rounded-2xl border border-border bg-card p-5 sm:p-6" aria-live="polite" aria-busy={!ready}>
-          <p className="text-xs font-bold tracking-wide text-muted-foreground">GANHOS DE HOJE</p>
+        <div className="rounded-xl border border-border bg-card p-5 sm:p-6" aria-live="polite" aria-busy={!ready}>
+          <p className="text-xs font-bold tracking-wide text-muted-foreground">Ganhos de hoje</p>
           <p className="mt-2 break-words text-5xl font-extrabold leading-none tracking-tight tabular-nums sm:text-6xl" data-testid="daily-money">{ready ? money(summary.totalCents) : "—"}</p>
           <dl className="mt-4 space-y-2 text-sm">
             <div className="flex items-center justify-between gap-3"><dt>Minha diária</dt><dd className="tabular-nums" data-testid="allowance-money">{ready ? money(summary.allowanceCents) : "—"}</dd></div>
@@ -223,13 +223,13 @@ function Index() {
         <p role="status" className="mt-2 text-sm text-muted-foreground">{notice}</p>
         {error && <p role="alert" className="mt-2 text-sm text-ifood-readable">{error}</p>}
       </section>
-      <section aria-labelledby="weekly-heading" className="mb-7 rounded-2xl border border-border bg-card/50 p-5 sm:p-6">
+      <section aria-labelledby="weekly-heading" className="mb-7 rounded-xl border border-border bg-card/50 p-5 sm:p-6">
         <div className="mb-3 flex flex-wrap items-start justify-between gap-2"><div><h2 id="weekly-heading" className="text-lg font-bold">Resumo dos ganhos da semana</h2><p className="mt-1 text-xs text-muted-foreground">{company.trim() ? `${company} · ` : ""}{weekLabel}</p></div><span className="text-xs text-muted-foreground">7 dias</span></div>
         <p className="text-xs font-semibold text-muted-foreground">TOTAL DA SEMANA</p><p className="mt-1 text-3xl font-extrabold tabular-nums" data-testid="weekly-total">{ready ? money(weekly.totalCents) : "—"}</p>
         <dl className="mt-3 space-y-2 text-sm"><div className="flex justify-between gap-3"><dt>Diárias registradas</dt><dd className="tabular-nums">{ready ? money(weekly.allowanceCents) : "—"}</dd></div><div className="flex justify-between gap-3"><dt className="text-food99">99Food</dt><dd className="tabular-nums">{ready ? money(weekly.food99Cents) : "—"}</dd></div><div className="flex justify-between gap-3"><dt className="text-ifood-readable">iFood</dt><dd className="tabular-nums">{ready ? money(weekly.ifoodCents) : "—"}</dd></div><div className="flex justify-between gap-3"><dt className="text-house">Entregas da Casa</dt><dd className="tabular-nums">{ready ? money(weekly.houseCents) : "—"}</dd></div></dl>
         <p className="mt-3 text-xs text-muted-foreground">A diária entra somente nas datas em que foi cadastrada.</p>
       </section>
-      <section aria-label="Fechamento do dia" className="mb-8 rounded-2xl border border-border bg-muted/20 p-5 sm:p-6">
+      <section aria-label="Fechamento do dia" className="mb-8 rounded-xl border border-border bg-muted/20 p-5 sm:p-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div><h2 className="font-bold">Fechamento do dia</h2><p className="mt-1 text-sm text-muted-foreground">Ao encerrar o expediente, confira os valores e salve o fechamento de hoje.</p></div>
           <Button variant={todayClosed ? "outline" : "default"} className="h-12 w-full shrink-0 text-base font-bold active:scale-[0.98] sm:w-auto sm:min-w-52" disabled={!ready || busy || todayClosed} onClick={openFinishDay}><CalendarCheck aria-hidden="true" />{todayClosed ? "Dia finalizado" : "Finalizar o dia"}</Button>
