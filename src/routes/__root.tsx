@@ -82,7 +82,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Confirmação de Entregas" },
+      { title: "Confirma AI BB" },
       { name: "description", content: "Atalhos para as páginas oficiais de confirmação de entrega do 99Food e iFood." },
       { name: "theme-color", content: "#121212" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
