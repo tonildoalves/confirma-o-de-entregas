@@ -189,7 +189,8 @@ function Index() {
         <p className="mt-3 text-xs text-muted-foreground">A confirmação abre no site oficial em uma nova aba e requer internet.</p>
       </section>
       <section aria-labelledby="today-heading" className="mb-8">
-        <div className="mb-4 flex items-center justify-between gap-3"><h2 id="today-heading" className="text-xl font-bold tracking-tight">Seus ganhos e entregas de hoje</h2><span className="text-sm text-muted-foreground">{now ? new Date(now).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }) : "Hoje"}</span></div>
+        <div className="mb-1 flex items-center justify-between gap-3"><h2 id="today-heading" className="text-xl font-bold tracking-tight">Seus ganhos e entregas de hoje</h2><span className="text-sm text-muted-foreground">{now ? (() => { const [year, month, day] = localDateKey(now).split("-").map(Number); return new Date(year, month - 1, day).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }); })() : "Hoje"}</span></div>
+        <p className="mb-4 text-xs text-muted-foreground">O dia operacional começa às 03:00. Registros feitos entre 00:00 e 02:59 contam para o dia anterior.</p>
         <div className="rounded-xl border border-border bg-card p-5 sm:p-6" aria-live="polite" aria-busy={!ready}>
           <p className="text-xs font-bold tracking-wide text-muted-foreground">Ganhos de hoje</p>
           <p className="mt-2 break-words text-5xl font-extrabold leading-none tracking-tight tabular-nums sm:text-6xl" data-testid="daily-money">{ready ? money(summary.totalCents) : "—"}</p>
