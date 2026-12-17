@@ -10,9 +10,9 @@ import { readWork, type ClosedShift } from "@/lib/work";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Entregas e ganhos do dia | Controle pessoal" },
-      { name: "description", content: "Registre entregas da 99Food, do iFood e da casa, some diárias e acompanhe seus ganhos diários e semanais." },
-      { property: "og:title", content: "Entregas e ganhos do dia | Controle pessoal" },
+      { title: "Confirma ai Motoboy | Entregas e ganhos" },
+      { name: "description", content: "Confirma ai Motoboy: registre entregas, acompanhe ganhos e confirme pedidos." },
+      { property: "og:title", content: "Confirma ai Motoboy | Entregas e ganhos" },
       { property: "og:description", content: "Registre entregas e diárias, acompanhe os totais e acesse a confirmação oficial de pedidos da 99Food e do iFood." },
 
       { property: "og:type", content: "website" },
