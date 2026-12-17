@@ -1,8 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { dailyTotals, daySummary, localDateKey, platformHistory, isRecent, parseBRL, RETENTION_MS, weeklySummary, type Delivery } from "@/lib/deliveries";
+import { dailyTotals, daySummary, getOperationalDateKey, localDateKey, platformHistory, isRecent, parseBRL, RETENTION_MS, weeklySummary, type Delivery } from "@/lib/deliveries";
 import { offlineDisabled } from "@/lib/offline";
 
 describe("delivery rules", () => {
+  it("assigns every platform to the local operational day with a 03:00 cutoff across calendar boundaries", () => {
+    const cases = [
+      [new Date(2026, 0, 31, 23, 59), "2026-01-31"],
+      [new Date(2026, 1, 1, 0, 30), "2026-01-31"],
+      [new Date(2026, 1, 1, 2, 59, 59), "2026-01-31"],
+      [new Date(2026, 1, 1, 3, 0), "2026-02-01"],
+      [new Date(2026, 1, 2, 1, 0), "2026-02-01"],
+      [new Date(2026, 0, 1, 1, 0), "2025-12-31"],
+    ] as const;
+    for (const [date, key] of cases) expect(getOperationalDateKey(date.getTime())).toBe(key);
+    const previousMonday = new Date(2026, 0, 5, 23, 59).getTime();
+    const afterMidnight = new Date(2026, 0, 6, 0, 30).getTime();
+    expect(getOperationalDateKey(previousMonday)).toBe(getOperationalDateKey(afterMidnight));
+    const now = new Date(2026, 0, 6, 3, 0).getTime();
+    const records: Delivery[] = (["99Food", "iFood", "Entregas da Casa"] as const).map((platform, index) => ({ id: String(index), platform, cents: 100, createdAt: afterMidnight }));
+    expect(dailyTotals(records, now).count).toBe(3);
+    expect(daySummary(records, now, {}).totalCents).toBe(300);
+    expect(platformHistory(records, "iFood")[0]?.date).toBe("2026-01-05");
+  });
+
   it("includes today's allowance exactly once without counting it as a delivery or carrying it to another date", () => {
     const now = new Date(2026, 10, 10, 12).getTime();
     const tomorrow = new Date(2026, 10, 11, 12).getTime();

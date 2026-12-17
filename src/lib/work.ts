@@ -1,4 +1,4 @@
-import { localDateKey, openDB, RETENTION_MS, type Delivery, type Platform } from "@/lib/deliveries";
+import { localDateKey, openDB, operationalDayStart, RETENTION_MS, type Delivery, type Platform } from "@/lib/deliveries";
 
 export const SHIFT_NAMES = ["Manhã", "Tarde", "Noite", "Integral"] as const;
 export const WEEKDAYS = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"] as const;
@@ -21,8 +21,8 @@ export function summarize(records: Delivery[], allowances: Record<string, number
 }
 
 export function weekRange(now: number, startsOn: number) {
-  const start = new Date(now);
-  start.setHours(0, 0, 0, 0);
+  const start = new Date(operationalDayStart(now));
+  start.setHours(3, 0, 0, 0);
   start.setDate(start.getDate() - (start.getDay() - startsOn + 7) % 7);
   const end = new Date(start);
   end.setDate(end.getDate() + 7);
@@ -44,7 +44,7 @@ export function shiftSnapshot(active: ActiveShift, endedAt: number, records: Del
   return { ...active, endedAt, ...summarize(records.filter(record => record.createdAt >= active.startedAt && record.createdAt < endedAt), daily), allowanceDates: Object.keys(daily) };
 }
 
-function localDayStart(now: number) { const d = new Date(now); d.setHours(0, 0, 0, 0); return d.getTime(); }
+function localDayStart(now: number) { return operationalDayStart(now); }
 
 // Date-only allowances remain while any portion of that local day is inside retention.
 function expiredDate(date: string, now: number) {

@@ -12,7 +12,7 @@ describe("local work rules", () => {
     for (let weekday = 0; weekday < 7; weekday++) {
       const range = weekRange(now, weekday);
       expect(new Date(range.start).getDay()).toBe(weekday);
-      expect(new Date(range.start).getHours()).toBe(0);
+      expect(new Date(range.start).getHours()).toBe(3);
       expect(range.start).toBeLessThanOrEqual(now);
       expect(range.end).toBeGreaterThan(now);
     }

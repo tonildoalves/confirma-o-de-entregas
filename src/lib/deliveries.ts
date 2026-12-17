@@ -12,10 +12,19 @@ export function parseBRL(value: string): number | null {
 
 export const money = (cents: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(cents / 100);
 export const isRecent = (record: Delivery, now: number) => record.createdAt >= now - RETENTION_MS;
-export function localDateKey(timestamp: number) {
+export function operationalDayStart(timestamp: number) {
   const date = new Date(timestamp);
+  date.setHours(3, 0, 0, 0);
+  if (timestamp < date.getTime()) date.setDate(date.getDate() - 1);
+  return date.getTime();
+}
+
+export function getOperationalDateKey(timestamp: number) {
+  const date = new Date(operationalDayStart(timestamp));
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
+
+export const localDateKey = getOperationalDateKey;
 
 export function platformHistory(records: Delivery[], platform: Platform) {
   const groups = new Map<string, Delivery[]>();
@@ -37,8 +46,8 @@ export function daySummary(records: Delivery[], now: number, allowances: Record<
   return { food99Cents, ifoodCents, houseCents, allowanceCents, totalCents: allowanceCents + food99Cents + ifoodCents + houseCents };
 }
 export function dailyTotals(records: Delivery[], now: number) {
-  const date = new Date(now).toDateString();
-  const today = records.filter(record => new Date(record.createdAt).toDateString() === date);
+  const date = getOperationalDateKey(now);
+  const today = records.filter(record => getOperationalDateKey(record.createdAt) === date);
   return {
     food99: today.filter(record => record.platform === "99Food").length,
     ifood: today.filter(record => record.platform === "iFood").length,
@@ -161,8 +170,8 @@ export async function deleteSavedCompany(company: string): Promise<void> {
 }
 
 export function weeklySummary(records: Delivery[], allowances: Record<string, number>, now: number, weekStartsOn: number): WeeklySummary {
-  const startDate = new Date(now);
-  startDate.setHours(0, 0, 0, 0);
+  const startDate = new Date(operationalDayStart(now));
+  startDate.setHours(3, 0, 0, 0);
   startDate.setDate(startDate.getDate() - (startDate.getDay() - weekStartsOn + 7) % 7);
   const endDate = new Date(startDate);
   endDate.setDate(endDate.getDate() + 7);
