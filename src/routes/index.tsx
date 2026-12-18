@@ -176,9 +176,9 @@ function Index() {
     <>
       <a href="#main-content" className="sr-only z-50 rounded-md bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Pular para o conteúdo principal</a>
       <main id="main-content" tabIndex={-1} className="mx-auto min-h-dvh w-full max-w-2xl scroll-mt-4 bg-background px-4 pb-[max(3rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))] text-foreground sm:px-8 sm:pt-10">
-      <header className="mb-7 flex items-center gap-4 border-b border-border pb-6 sm:mb-9 sm:pb-8">
+      <header className="mb-7 flex flex-col items-center gap-4 border-b border-border pb-6 text-center sm:mb-9 sm:pb-8">
         <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-food99 text-food99-foreground shadow-md shadow-food99/10 sm:size-14"><Package aria-hidden="true" className="size-6 sm:size-7" /></span>
-        <h1 className="max-w-sm text-[1.65rem] font-extrabold leading-[1.08] tracking-tight sm:text-4xl">Confirma ai Motoboy</h1>
+        <h1 className="max-w-sm text-[1.65rem] font-extrabold leading-[1.08] tracking-tight sm:text-4xl">CONFIRMA AI MOTOBOY</h1>
       </header>
       <section aria-labelledby="official-heading" className="mb-9 rounded-xl border border-border bg-card p-5 shadow-lg shadow-black/10 sm:p-7">
         <h2 id="official-heading" className="text-xl font-bold tracking-tight">Confirme pedidos da 99Food e do iFood</h2>
